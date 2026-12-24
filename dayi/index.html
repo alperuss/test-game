@@ -1,0 +1,3734 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dayı uyuyor</title>
+<meta name="claude:search" content="Dayı uyuyor, tek dokunuşla oynanan bir refleks oyunu. Gece üçte horlayan bir dayının başının etrafında dönen sivrisineksin. Her dokunuş uçuş yönünü çevirir; kan damlalarını topla, inen ellerden, terlikten, gazeteden ve sinek ilacından kaç, rekorunu kır.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dayı uyuyor">
+<meta property="og:description" content="Sivrisineksin. Dokun, yön değiştir, şaplağı yeme.">
+<meta property="og:image" content="https://alperuss.github.io/test-game/resim/dayi-link.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#E2A02C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dayı uyuyor">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E2A02C'/%3E%3Cpath d='M32 7c14 0 22 9 23 22 5 16-5 30-23 30S4 45 9 29C10 16 18 7 32 7z' fill='%23F5AD8B'/%3E%3Cg fill='none' stroke='%2314302A' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M15 27q6 5 12 0M37 27q6 5 12 0'/%3E%3C/g%3E%3Ccircle cx='32' cy='34' r='6' fill='%23EE7F6C'/%3E%3Cpath d='M32 39c5-3 14-3 18 2 3 3 7 1 7-4 5 9-2 16-10 15-7 0-12-3-15-6-3 3-8 6-15 6C9 53 2 46 7 37c0 5 4 7 7 4 4-5 13-5 18-2z' fill='%2314302A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- "print" first: a font host that hangs must not hold up the game -->
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&subset=latin-ext&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --wall: #E2A02C;
+    --ink: #14302A;
+    --mint: #E6F2DF;
+    --red: #D21F3C;
+    --u: 1px;                      /* one world unit in CSS pixels, set by layout() */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--wall);
+    color: var(--ink);
+    font-family: "Grandstander", "Baloo 2", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  body { position: fixed; inset: 0; cursor: pointer; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Everything in the HUD is placed in world units, so it stays glued to the picture. */
+  #hud, #panel, #toast, #count { position: absolute; pointer-events: none; }
+  #hud { inset: 0; }
+  #score {
+    position: absolute; transform: translate(-50%, -50%);
+    font-weight: 800; line-height: 1; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  #score span { display: inline-block; padding-top: .14em; }
+  #score.pop span { animation: pop .26s cubic-bezier(.2, 1.6, .5, 1); }
+  @keyframes pop { 0% { transform: scale(1.38) rotate(-4deg); } 100% { transform: none; } }
+  #best {
+    position: absolute; transform: translate(-50%, -50%);
+    text-align: center; color: var(--mint); font-weight: 600; line-height: 1.1;
+    font-size: max(13px, calc(var(--u) * 14));
+  }
+  #best b { display: block; font-weight: 800; font-size: max(16px, calc(var(--u) * 20)); }
+  #mute {
+    position: absolute;
+    top: max(8px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right));
+    width: 46px; height: 46px; border: 0; border-radius: 50%;
+    background: transparent; color: var(--ink); cursor: pointer; pointer-events: auto;
+    display: grid; place-items: center; touch-action: manipulation;
+  }
+  #mute:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+  #mute svg { width: 28px; height: 28px; }
+  #mute .off { display: none; }
+  #mute[aria-pressed="true"] .on { display: none; }
+  #mute[aria-pressed="true"] .off { display: inline; }
+
+  #toast {
+    transform: translate(-50%, -50%) scale(0); opacity: 0;
+    background: var(--red); color: #fff; font-weight: 800; white-space: nowrap;
+    font-size: max(16px, calc(var(--u) * 19)); line-height: 1;
+    padding: .5em .8em .34em; border-radius: .35em;
+  }
+  #toast.show { animation: toast 1.9s cubic-bezier(.2, 1.3, .4, 1) both; }
+  @keyframes toast {
+    0% { transform: translate(-50%, -50%) scale(.2) rotate(-9deg); opacity: 0; }
+    12%, 80% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); opacity: 1; }
+    100% { transform: translate(-50%, -90%) scale(.9) rotate(-3deg); opacity: 0; }
+  }
+  #count {
+    transform: translate(-50%, -50%); font-weight: 800; line-height: 1;
+    font-size: calc(var(--u) * 110); color: var(--mint);
+    -webkit-text-stroke: calc(var(--u) * 14) var(--ink); paint-order: stroke fill;
+  }
+
+  /* The blanket is the text panel: it is pulled up between runs. */
+  #panel {
+    color: var(--mint); text-align: center;
+    display: grid; align-items: center; justify-items: center;
+    padding: 0 12px env(safe-area-inset-bottom);   /* it sits in the middle, away from any notch */
+  }
+  #panel > div {
+    grid-area: 1 / 1; opacity: 0; transform: translateY(14px);
+    transition: opacity .12s, transform .12s; visibility: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: max(5px, calc(var(--u) * 9)); max-width: 100%;
+  }
+  #panel > div.on { opacity: 1; transform: none; visibility: visible; transition: opacity .12s .04s, transform .2s .04s; }
+  h1 { font-weight: 800; font-size: calc(var(--u) * 53); line-height: 1; letter-spacing: -.01em; padding-top: .1em; }
+  .hint { font-weight: 600; font-size: max(15px, calc(var(--u) * 19)); line-height: 1.2; }
+  .line { font-weight: 800; font-size: max(17px, calc(var(--u) * 22)); line-height: 1.18; text-wrap: balance; max-width: 17em; }
+  .meta { color: #C2DDC4; font-weight: 600; font-size: max(14px, calc(var(--u) * 16)); line-height: 1.25; }
+  .cta {
+    background: var(--red); color: #fff; font-weight: 800; line-height: 1;
+    font-size: max(15px, calc(var(--u) * 19)); padding: .66em 1.15em .5em; border-radius: 2em;
+    animation: breathe 1.5s ease-in-out infinite;
+  }
+  @keyframes breathe { 50% { transform: scale(1.05); } }
+  @media (max-height: 480px) {                /* phones held sideways */
+    #panel > div { gap: 3px; }
+    h1 { font-size: calc(var(--u) * 46); }
+    .line { line-height: 1.12; }
+    .cta { padding: .44em 1em .28em; }
+  }
+  @media (max-height: 360px) {                /* ... with the browser's bars showing */
+    #panel { padding: 0 4px calc(env(safe-area-inset-bottom) * .4); }
+    #panel > div { gap: 2px; }
+    h1 { font-size: calc(var(--u) * 40); }
+    .hint { font-size: 14px; line-height: 1.05; }
+    .line { font-size: 15px; line-height: 1.05; }
+    .meta { font-size: 13px; line-height: 1.1; }
+    .cta { font-size: 14px; padding: .3em 1em .14em; }
+  }
+  @media (max-height: 300px) {
+    #panel > div { gap: 0; }
+    .cta { padding: .2em 1em .06em; }
+  }
+  @media (max-width: 350px) {                 /* keeps the loudspeaker off the window frame */
+    #mute { right: 0; }
+    #mute svg { width: 24px; height: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cta, #score.pop span { animation: none; }
+    #toast.show { animation-timing-function: linear; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<div id="hud">
+  <div id="score" aria-live="off"><span></span></div>
+  <div id="best">Rekor<b>0</b></div>
+  <button id="mute" type="button" aria-pressed="false" aria-label="Sesi kapat">
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 11v6h4l6 5V6L8 11z" fill="currentColor"/>
+      <path class="on" d="M18.5 10.5c1.7 2 1.7 5 0 7M22 7.5c3.3 3.7 3.3 9.3 0 13"/>
+      <path class="off" d="M19 11l6 6M25 11l-6 6"/>
+    </svg>
+  </button>
+</div>
+<div id="toast">Yeni rekor!</div>
+<div id="count"></div>
+
+<div id="panel">
+  <div id="v-menu">
+    <h1>Dayı uyuyor</h1>
+    <p class="hint">Dokun, yön değiştir. Şaplağı yeme.</p>
+    <p class="cta">Başlamak için dokun</p>
+  </div>
+  <div id="v-dead">
+    <p class="line" id="deadLine" role="status"></p>
+    <p class="meta" id="deadMeta"></p>
+    <p class="cta">Tekrar için dokun</p>
+  </div>
+  <div id="v-paused">
+    <p class="line">Dayı da bir nefes aldı.</p>
+    <p class="cta">Devam için dokun</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+(() => {
+  /* =====================================================================
+   1. Small helpers
+   ===================================================================== */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const easeOut = k => 1 - (1 - k) ** 3;
+  const easeInOut = k => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
+  const rand = (a, b) => a + Math.random() * (b - a); // visuals only, never the simulation
+  const $ = id => document.getElementById(id);
+
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const KEY = 'sivrisinek.';
+  const store = {
+    get(k, d) {
+      try {
+        const v = localStorage.getItem(KEY + k);
+        return v === null ? d : JSON.parse(v);
+      } catch (e) {
+        return d;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(KEY + k, JSON.stringify(v));
+      } catch (e) {
+        /* private mode or sandbox */
+      }
+    }
+  };
+  const savedBest = () => Math.max(0, store.get('best', 0) | 0);
+  let calm = false; // prefers-reduced-motion
+  try {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    calm = mq.matches;
+    mq.addEventListener('change', e => {
+      calm = e.matches;
+    });
+  } catch (e) {
+    /* old browser */
+  }
+
+  /* =====================================================================
+   2. The orbit: an ellipse around the head, addressed by arc length "s"
+      (0 = top of the head, positive = clockwise), so speed is constant.
+   ===================================================================== */
+  const CX = 180,
+    CY = 350,
+    RX = 143,
+    RY = 172; // world units; the core field is 360 x 640
+  const TRACK = (() => {
+    const fine = 4000,
+      xs = [0],
+      ds = [0];
+    let px = 0,
+      py = -RY,
+      len = 0;
+    for (let i = 1; i <= fine; i++) {
+      const a = (i / fine) * TAU,
+        x = RX * Math.sin(a),
+        y = -RY * Math.cos(a);
+      len += Math.hypot(x - px, y - py);
+      px = x;
+      py = y;
+      xs.push(a);
+      ds.push(len);
+    }
+    const n = 1000,
+      tab = [];
+    for (let i = 0, j = 0; i <= n; i++) {
+      const want = (i / n) * len;
+      while (j < fine - 1 && ds[j + 1] < want) j++;
+      const k = (want - ds[j]) / (ds[j + 1] - ds[j] || 1);
+      tab.push(lerp(xs[j], xs[j + 1], clamp(k, 0, 1)));
+    }
+    return {
+      len,
+      /** Point and outward normal at arc length s. */
+      at(s) {
+        let f = (s / len) % 1;
+        if (f < 0) f += 1;
+        f *= n;
+        const i = f | 0,
+          a = lerp(tab[i], tab[i + 1], f - i);
+        const sx = Math.sin(a),
+          cy = -Math.cos(a);
+        let nx = sx / RX,
+          ny = cy / RY;
+        const l = Math.hypot(nx, ny);
+        return { x: CX + RX * sx, y: CY + RY * cy, nx: nx / l, ny: ny / l };
+      }
+    };
+  })();
+  const LEN = TRACK.len;
+  /** Signed shortest distance on the closed track. */
+  const wrap = d => {
+    d = (d + LEN / 2) % LEN;
+    if (d < 0) d += LEN;
+    return d - LEN / 2;
+  };
+  const far = (a, b) => Math.abs(wrap(a - b));
+
+  /* =====================================================================
+   3. Simulation. No drawing, no wall clock, one seeded RNG.
+
+   Every hazard is a list of "zones": a stretch of track (centre c0->c1,
+   half width w0->w1) that is deadly between the times a and b. Collision,
+   the fairness test and the bots all read that same description.
+   ===================================================================== */
+  const STEP = 1 / 120;
+  const HIT_TIME = 0.1; // how long a slap is deadly
+  const DEAD_GUARD = 0.35; // a panicked tap must not skip the result
+  const DROP_REACH = 17;
+
+  const G = {
+    mode: 'menu',
+    modeT: 0,
+    t: 0,
+    heat: 0,
+    seed: 1,
+    rng: mulberry(1),
+    score: 0,
+    best: savedBest(),
+    startBest: 0,
+    record: false,
+    p: { s: 0, prev: 0, lag: 0, dir: 1, v: 90, sinceTap: 9 }, // lag trails s by about a second
+    haz: [],
+    drops: [],
+    nextHaz: 0,
+    nextDrop: 0,
+    count: 0,
+    seen: {},
+    id: 0,
+    streak: 0,
+    streakT: 0,
+    nearTotal: 0,
+    fresh: 0, // drops in a row taken at full value
+    head: 0, // heat a run starts with
+    cause: '',
+    lastCause: '',
+    causeRun: 0,
+    runs: 0,
+    death: null,
+    resume: 0
+  };
+  /* The simulation reports what happened; sound and visuals listen. */
+  let emit = () => {};
+
+  // --- difficulty curves; heat = head start + seconds survived + a share of the score, so greed heats things up.
+  //     Each has a quick part (the first minute) and a slow one that never quite stops, so great runs end too.
+  const speedAt = h => 205 + 140 * (1 - Math.exp(-h / 40)) + 130 * (1 - Math.exp(-h / 260)) + Math.max(0, h - 250) * 0.12;
+  const warnAt = h => 0.44 + 0.3 * Math.exp(-h / 300) + 0.78 * Math.exp(-h / 26);
+  const gapAt = h => 0.36 + 0.24 * Math.exp(-h / 220) + 1.35 * Math.exp(-h / 24);
+  const marginAt = h => 9 + 7 * Math.exp(-h / 40); // spare room the fairness test insists on
+  const UNLOCK = { el: 0, supur: 6.5, terlik: 15, gazete: 24, ilac: 33, yenge: 44 };
+  const WEIGHT = { el: 5, supur: 1.6, terlik: 2.2, gazete: 1.8, ilac: 1.1 };
+  const HEAD = 6; // a retry skips the warm-up: this much heat from the first second
+
+  /** "gentle" is the slow opening for somebody who has never played. */
+  function newRun(seed, gentle) {
+    G.seed = seed >>> 0;
+    G.rng = mulberry(G.seed);
+    G.mode = 'play';
+    G.modeT = 0;
+    G.t = 0;
+    G.heat = G.head = gentle ? 0 : HEAD;
+    G.score = 0;
+    G.startBest = G.best = Math.max(G.best, savedBest()); // another tab may have done better
+    G.record = false;
+    Object.assign(G.p, { s: -LEN * 0.25, prev: -LEN * 0.25, lag: -LEN * 0.25 - 200, dir: 1, v: speedAt(G.heat), sinceTap: 9 });
+    G.haz.length = 0;
+    G.drops.length = 0;
+    const r = G.rng;
+    G.nextHaz = gentle ? lerp(1.9, 2.2, r()) : lerp(0.8, 1, r());
+    G.nextDrop = 9;
+    G.count = 0;
+    G.seen = {};
+    G.id = 0;
+    G.streak = 0;
+    G.streakT = 0;
+    G.nearTotal = 0;
+    G.fresh = 0;
+    G.death = null;
+    G.runs++;
+    memo.t = -1;
+    // The first two drops are the tutorial: one straight ahead, the next one behind you. A retry deals them anew.
+    const side = gentle || r() < 0.6 ? 1 : -1;
+    addDrop(G.p.s + side * (gentle ? lerp(170, 210, r()) : lerp(130, 290, r())));
+    addDrop(G.p.s - side * (gentle ? lerp(130, 170, r()) : lerp(120, 380, r())));
+    emit('start');
+  }
+
+  function toMenu() {
+    G.mode = 'menu';
+    G.modeT = 0;
+    G.haz.length = 0;
+    G.drops.length = 0;
+    Object.assign(G.p, { s: -120, prev: -120, dir: 1, v: 95, sinceTap: 9 });
+  }
+
+  function tap() {
+    switch (G.mode) {
+      case 'menu':
+        newRun(freshSeed(), isRookie());
+        break;
+      case 'play':
+        G.p.dir = -G.p.dir;
+        G.p.sinceTap = 0;
+        emit('turn');
+        break;
+      case 'dead':
+        if (G.modeT >= DEAD_GUARD) newRun(freshSeed(), isRookie());
+        break;
+      case 'paused':
+        if (!G.resume) {
+          G.resume = 1.05;
+          emit('resume');
+        }
+        break;
+    }
+  }
+  const freshSeed = () => (Math.random() * 4294967296) >>> 0;
+  const isRookie = () => G.best < 10 && G.runs < 4;
+  const saveBest = () => store.set('best', (G.best = Math.max(G.best, savedBest())));
+
+  function pause() {
+    const counting = G.mode === 'paused' && G.resume > 0; // losing the player during the countdown pauses again
+    if (G.mode !== 'play' && !counting) return;
+    G.mode = 'paused';
+    G.modeT = 0;
+    G.resume = 0;
+    saveBest(); // the tab may never come back
+    emit('pause');
+  }
+
+  /** Is the zone z in the way when you fly the short way to s? */
+  const blocks = (z, s) => far(G.p.s, z.c0) + far(z.c0, s) < far(G.p.s, s) + z.w1;
+  function addDrop(s) {
+    const o = G.drops.find(d => G.t < d.t3 && far(s, G.p.s) + far(s, d.s) > far(d.s, G.p.s) + 1);
+    const d = o ? far(o.s, G.p.s) + far(s, o.s) : far(s, G.p.s); // by way of the fresh drop you are after, if any
+    const held = G.haz.some(h => G.t < h.end && h.zones.some(z => blocks(z, s))) ? 0.6 : 0; // time to let a hand pass
+    const fresh = Math.max(1.15, (d / speedAt(G.heat)) * 1.25 + 0.35) + held; // full value if you go the short way at once
+    G.drops.push({ id: ++G.id, s, born: G.t, t3: G.t + fresh, t2: G.t + fresh + 1.5, die: G.t + fresh + 7 });
+  }
+  const dropValue = d => (G.t < d.t3 ? 3 : G.t < d.t2 ? 2 : 1);
+  /** What a drop pays now: +3, +4, +5, +6 for fresh ones in a row; a stale one pays its size and ends the streak. */
+  const dropPoints = d => {
+    const v = dropValue(d);
+    return v < 3 ? v : 3 + Math.min(G.fresh, 3);
+  };
+
+  function dropsStep() {
+    for (let i = G.drops.length - 1; i >= 0; i--) {
+      const d = G.drops[i];
+      if (Math.abs(wrap(G.p.s - d.s)) < DROP_REACH) {
+        const v = dropValue(d),
+          n = dropPoints(d),
+          lost = v < 3 ? G.fresh : 0;
+        G.fresh = v < 3 ? 0 : G.fresh + 1;
+        G.drops.splice(i, 1);
+        G.nextDrop = Math.min(G.nextDrop, G.t + 0.3);
+        emit('bite', { s: d.s, value: v, n, fresh: G.fresh, lost });
+        addScore(n);
+      } else if (G.t > d.die) {
+        G.drops.splice(i, 1);
+        G.nextDrop = Math.min(G.nextDrop, G.t + 0.3);
+        emit('dry', { s: d.s, lost: G.fresh });
+        G.fresh = 0;
+      }
+    }
+    const want = G.heat > 14 ? 2 : 1;
+    if (G.drops.length < want && G.t >= G.nextDrop) {
+      for (let i = 0; i < 8; i++) {
+        const side = G.rng() < 0.68 ? -G.p.dir : G.p.dir; // a little more often behind: turning is the game
+        const s = G.p.s + side * lerp(110, 320, G.rng());
+        if (G.drops.some(d => Math.abs(wrap(d.s - s)) < 90)) continue;
+        if (G.haz.some(h => h.kind === 'ilac' && (far(h.anchor, s) < 85 || blocks(h.zones[1], s)))) continue; // neither in the cloud nor behind it
+        addDrop(s);
+        break;
+      }
+      G.nextDrop = G.t + (G.drops.length < want ? 0.7 : 9);
+    }
+  }
+
+  function addScore(n) {
+    G.score += n;
+    const beaten = G.score > G.best;
+    if (beaten) G.best = G.score;
+    const first = beaten && !G.record && G.startBest > 0;
+    if (first) G.record = true;
+    emit('score', { n });
+    if (first) emit('record');
+  }
+
+  // --- hazards -----------------------------------------------------------
+  const still = (c, w, a, b) => ({ c0: c, c1: c, w0: w, w1: w, a, b });
+
+  const make = {
+    el(c, warn) {
+      const hit = G.t + warn;
+      return hazard('el', hit, [still(c, 34, hit, hit + HIT_TIME)], c);
+    },
+    supur(mid, warn, sd) {
+      const hit = G.t + warn,
+        half = 118;
+      return hazard('supur', hit, [{ c0: mid - sd * half, c1: mid + sd * half, w0: 32, w1: 32, a: hit, b: hit + 0.72 }], mid, sd);
+    },
+    terlik(c, warn, sd) {
+      const hit = G.t + warn,
+        z = [];
+      for (let i = 0; i < 3; i++) z.push(still(c + sd * i * 82, 34, hit + i * 0.27, hit + i * 0.27 + HIT_TIME));
+      return hazard('terlik', hit, z, c + sd * 82, sd);
+    },
+    gazete(c, warn, off) {
+      const hit = G.t + warn;
+      return hazard('gazete', hit, [still(c, 25, hit, hit + HIT_TIME), still(c + LEN / 2 + off, 25, hit, hit + HIT_TIME)], c);
+    },
+    ilac(c, warn) {
+      const hit = G.t + warn;
+      return hazard('ilac', hit, [{ c0: c, c1: c, w0: 16, w1: 44, a: hit, b: hit + 0.35 }, still(c, 44, hit + 0.35, hit + 2.3)], c);
+    }
+  };
+  function hazard(kind, hit, zones, anchor, sd) {
+    return {
+      id: 0,
+      kind,
+      t0: G.t,
+      hit,
+      end: zones[zones.length - 1].b,
+      zones,
+      anchor,
+      sd: sd || 1,
+      arm: '',
+      side: 1,
+      near: 0,
+      landed: 0,
+      gap: 99
+    };
+  }
+
+  /* Three arms exist: the man's left and right, and later his wife's. One job per arm at a time. */
+  function assignArm(h) {
+    const x = TRACK.at(h.kind === 'supur' ? h.zones[0].c0 : h.anchor).x,
+      busy = a => G.haz.some(o => o.arm === a && G.t < o.end + 0.3);
+    const pick = [];
+    if (x < CX + 45 && !busy('L')) pick.push('L');
+    if (x > CX - 45 && !busy('R')) pick.push('R');
+    if (!pick.length && h.kind === 'el' && G.heat > UNLOCK.yenge && x > CX - 45 && !busy('Y')) pick.push('Y');
+    if (!pick.length) return false;
+    h.arm = pick.length > 1 ? (x < CX ? 'L' : 'R') : pick[0];
+    h.side = h.arm === 'L' ? -1 : 1;
+    return true;
+  }
+
+  function propose() {
+    const r = G.rng,
+      h = G.heat,
+      p = G.p,
+      v = speedAt(h + 0.5);
+    if (G.head === 0 && G.count === 0) return make.el(p.s + p.dir * v * 1.9, 1.9); // the very first hand is slow and aimed straight ahead
+    // introduce a new trick as soon as it unlocks; a retry is less orderly, so no two openings are alike
+    let kind = Object.keys(WEIGHT).find(k => h >= UNLOCK[k] && !G.seen[k] && (!G.head || (G.count && r() < 0.6)));
+    if (!kind) {
+      let sum = 0;
+      const open = Object.keys(WEIGHT).filter(k => h >= UNLOCK[k]);
+      for (const k of open) sum += WEIGHT[k];
+      let x = r() * sum;
+      kind = open.find(k => (x -= WEIGHT[k]) <= 0) || 'el';
+    }
+    if (kind === 'ilac' && G.haz.some(o => o.kind === 'ilac')) return null;
+    const warn = warnAt(h) * lerp(0.94, 1.08, r()) + { el: 0, supur: 0.12, terlik: 0.08, gazete: 0.12, ilac: 0.2 }[kind];
+    const ahead = p.s + p.dir * v * warn; // where you will be if you do nothing
+    const behind = p.s - p.dir * v * Math.max(0, warn - lerp(0.25, 0.6, r())); // where you will be if you turn now
+    const idle = G.count > 0 && p.sinceTap > 9; // whoever never turns gets every hand straight in the face
+    const roll = idle ? 0 : r();
+    let c;
+    const loiter = Math.abs(p.s - p.lag) < 50; // fluttering on the spot is not a hiding place
+    if (loiter && roll < 0.7) c = p.s + (r() - 0.5) * 20;
+    else if (roll < 0.6) c = ahead + (r() - 0.5) * 44;
+    else if (roll < 0.87 || !G.drops.length) c = behind;
+    else c = G.drops[(r() * G.drops.length) | 0].s; // guard the blood: greed kills
+    const sd = idle || r() < 0.5 ? -p.dir : p.dir;
+    switch (kind) {
+      case 'supur':
+        return make.supur((loiter ? p.s : ahead) + (r() - 0.5) * 90, warn, sd);
+      case 'terlik':
+        return make.terlik(c, warn, r() < 0.7 ? p.dir : -p.dir);
+      case 'gazete':
+        return make.gazete(c, warn, (r() - 0.5) * 130);
+      case 'ilac': {
+        // only the four diagonals, where a phone still shows the can
+        const spot = [0.12, 0.38, 0.62, 0.88][(r() * 4) | 0] * LEN + (r() - 0.5) * 40;
+        return Math.abs(wrap(spot - p.s)) < 80 ? null : make.ilac(spot, warn);
+      }
+      default:
+        return make.el(c, warn);
+    }
+  }
+
+  function director() {
+    if (G.t < G.nextHaz) return;
+    const cap = G.heat < 18 ? 2 : G.heat < 40 ? 3 : 4;
+    if (G.haz.filter(h => G.t < h.end).length < cap) {
+      for (let i = 0; i < 6; i++) {
+        const h = propose();
+        if (!h || !assignArm(h) || !isFair(h)) continue;
+        h.id = ++G.id;
+        G.haz.push(h);
+        G.seen[h.kind] = true;
+        G.count++;
+        emit('warn', h);
+        const pair = G.count > 2 && G.rng() < clamp((G.heat - 8) / 70, 0, 0.42); // a pincer: the second hand follows at once
+        G.nextHaz = G.t + (pair ? 0.14 : gapAt(G.heat) * lerp(0.85, 1.2, G.rng()));
+        return;
+      }
+    }
+    G.nextHaz = G.t + 0.1;
+  }
+
+  /* ---------------------------------------------------------------------
+   Fairness by construction.
+   A new hazard is only allowed if it never turns a survivable future into
+   a hopeless one. Space-time is cut into a grid in which the mosquito moves
+   exactly one cell per tick; walking backwards from the end of all known
+   hazards tells for every (tick, cell, direction, ticks since last tap)
+   whether some sequence of taps survives. We then look at every state the
+   player can be in after a 0.24 s reaction, having tapped or not:
+   - what was survivable in comfort (spare room around every zone, a pad in
+     time, one tap per 0.2 s) must stay survivable in comfort;
+   - whoever is squeezed already, but could still slip out by the skin of
+     his teeth, must keep an exit that a real thumb can hit.
+   --------------------------------------------------------------------- */
+  const DT = 0.04,
+    REACT = 6,
+    TIGHT = 5; // spare room for somebody who is squeezed already
+  const SPOTS = [[REACT, 1, 9, true]]; // where you can be by then: [cells ahead, same heading?, ticks since the tap, calm]
+  for (let j = 0; j <= REACT; j++) {
+    SPOTS.push([2 * j - REACT, -1, Math.max(0, REACT - j - 1), j < REACT]);
+    for (let k = j + 3; k <= REACT; k++) SPOTS.push([REACT - 2 * (k - j), 1, Math.max(0, REACT - k - 1), false]); // a nervous double tap
+  }
+  let memo = { t: -1 }; // the "before" half is the same for every candidate of a tick
+
+  function isFair(cand) {
+    const v = speedAt(G.heat + 1),
+      n = Math.round(LEN / (v * DT)),
+      cell = LEN / n;
+
+    /** Survivable states at tick REACT; one byte per [cell][dir], one bit per tick since the last tap. */
+    const solve = (list, margin, pad, cool) => {
+      let last = G.t;
+      for (const h of list) last = Math.max(last, h.end);
+      const M = Math.min(150, Math.max(REACT, Math.ceil((last - G.t) / DT) + 2)),
+        grid = new Uint8Array((M + 1) * n);
+      for (const h of list)
+        for (const z of h.zones) {
+          if (z.b < G.t) continue;
+          const from = Math.max(0, Math.floor((z.a - pad - G.t) / DT)),
+            to = Math.min(M, Math.ceil((z.b + pad - G.t) / DT));
+          for (let m = from; m <= to; m++) {
+            const k = clamp((G.t + m * DT - z.a) / (z.b - z.a), 0, 1);
+            const c = (lerp(z.c0, z.c1, k) - G.p.s) / cell,
+              w = (lerp(z.w0, z.w1, k) + margin) / cell;
+            for (let i = Math.ceil(c - w); i <= c + w; i++) grid[m * n + (((i % n) + n) % n)] = 1;
+          }
+        }
+      const ready = 1 << (cool - 1); // the bit that may tap again
+      let next = new Uint8Array(n * 2).fill(ready * 2 - 1),
+        cur = new Uint8Array(n * 2);
+      for (let m = M; m >= REACT; m--) {
+        for (let c = 0; c < n; c++) {
+          const R = c + 1 === n ? 0 : c + 1,
+            L = c === 0 ? n - 1 : c - 1,
+            back = next[L * 2],
+            on = next[R * 2 + 1],
+            dead = grid[m * n + c];
+          cur[c * 2] = dead ? 0 : (back >> 1) | (back & ready) | (on & 1 ? ready : 0);
+          cur[c * 2 + 1] = dead ? 0 : (on >> 1) | (on & ready) | (back & 1 ? ready : 0);
+        }
+        [cur, next] = [next, cur];
+      }
+      return ([ahead, same, q]) => {
+        const c = (((ahead * G.p.dir) % n) + n) % n;
+        return (next[c * 2 + (same * G.p.dir > 0 ? 1 : 0)] >> Math.min(q, cool - 1)) & 1;
+      };
+    };
+    const comfort = list => solve(list, marginAt(G.heat), 0.03, 5);
+    if (memo.t !== G.t || memo.id !== G.id) memo = { t: G.t, id: G.id, calm: comfort(G.haz), exit: solve(G.haz, -3, -0.01, 3) };
+    const all = [...G.haz, cand],
+      calm = comfort(all);
+    let tight = null,
+      any = false;
+    for (const q of SPOTS) {
+      if (calm(q)) any = any || q[3];
+      else if (q[3] && memo.calm(q)) return false;
+      else if (memo.exit(q)) {
+        tight = tight || solve(all, TIGHT, 0.02, 5);
+        if (!tight(q)) return false;
+      }
+    }
+    return any;
+  }
+
+  function hazardsStep() {
+    const p = G.p;
+    for (let i = G.haz.length - 1; i >= 0; i--) {
+      const h = G.haz[i];
+      for (let j = 0; j < h.zones.length; j++) {
+        const z = h.zones[j];
+        const k = clamp((G.t - z.a) / (z.b - z.a), 0, 1);
+        const d = Math.abs(wrap(p.s - lerp(z.c0, z.c1, k))),
+          w = lerp(z.w0, z.w1, k);
+        if (G.t < z.a) {
+          if (d < w) z.last = G.t;
+          continue;
+        } // remembers the last moment you were under it
+        if (G.t <= z.b) {
+          if (!(h.landed & (1 << j))) {
+            h.landed |= 1 << j;
+            z.under = G.t - z.last < 0.22; // false for a spot you never touched
+            emit('land', { h, z, j });
+          }
+          if (d < w) {
+            die(h, z);
+            return;
+          }
+          if (h.kind === 'supur') h.gap = Math.min(h.gap, d - w);
+        } else if (h.landed & (1 << j) && !(h.near & (1 << j))) {
+          h.near |= 1 << j;
+          const close = h.kind === 'supur' ? h.gap < 13 : h.kind === 'ilac' ? false : z.under;
+          if (close) nearMiss(h);
+        }
+      }
+      if (G.t > h.end + 0.75) G.haz.splice(i, 1); // the arm needs a moment to go home
+    }
+  }
+
+  function nearMiss(h) {
+    G.streak = Math.min(G.streak + 1, 4);
+    G.streakT = 7;
+    G.nearTotal++;
+    const n = G.streak + 1;
+    emit('near', { h, n, streak: G.streak });
+    addScore(n);
+  }
+
+  function die(h, z) {
+    const cause = h.arm === 'Y' ? 'yenge' : h.kind;
+    G.causeRun = cause === G.lastCause ? G.causeRun + 1 : 1;
+    G.lastCause = G.cause = cause;
+    G.death = { s: G.p.s, h, z, t: G.t };
+    G.mode = 'dead';
+    G.modeT = 0;
+    saveBest();
+    emit('dead', { h, z });
+  }
+
+  /** One fixed 1/120 s tick. Real play, bots and __game.step all go through here. */
+  function step(dt) {
+    const p = G.p;
+    p.prev = p.s;
+    G.modeT += dt;
+    if (G.mode === 'play') {
+      G.t += dt;
+      p.sinceTap += dt;
+      G.heat = G.head + G.t + G.score * 0.1;
+      p.v = speedAt(G.heat);
+      p.s += p.dir * p.v * dt;
+      p.lag += (p.s - p.lag) * dt;
+      if (G.streakT > 0 && (G.streakT -= dt) <= 0) G.streak = 0;
+      hazardsStep();
+      if (G.mode !== 'play') return;
+      dropsStep();
+      director();
+    } else if (G.mode === 'dead') {
+      if (G.modeT > 0.13) {
+        // hit-stop first, then the hand may lift
+        G.t += dt;
+        for (let i = G.haz.length - 1; i >= 0; i--) {
+          const h = G.haz[i];
+          if (h !== G.death.h && h.hit > G.death.t) G.haz.splice(i, 1);
+          else if (G.t > h.end + 0.75) G.haz.splice(i, 1);
+        }
+      }
+    } else if (G.mode === 'menu') {
+      // attract mode shows the one control: turning back
+      p.sinceTap += dt;
+      p.s += p.dir * p.v * dt;
+      if (p.s * p.dir > 285) {
+        p.dir = -p.dir;
+        p.sinceTap = 0;
+        emit('turn', { quiet: true });
+      }
+    } else if (G.mode === 'paused' && G.resume > 0) {
+      G.resume -= dt;
+      if (G.resume <= 0) {
+        G.resume = 0;
+        G.mode = 'play';
+        emit('go');
+      }
+    }
+  }
+
+  /* =====================================================================
+   4. Words
+   ===================================================================== */
+  const NAMES = { el: 'el', supur: 'süpürme', terlik: 'terlik', gazete: 'gazete', ilac: 'ilaç', yenge: 'yenge' };
+  const LINES = {
+    any: [
+      'Dayı uykusunda bile senden hızlı.',
+      'Vızıltın güzeldi, finalin zayıftı.',
+      'Bir damla daha dedin, değil mi?',
+      'Sarı yer karardı mı şaplak iner. Not al.',
+      'Dayı sabah seni hatırlamayacak bile.',
+      'Rüyasında alkışladı, sen arada kaldın.',
+      'Dayı uyuyor. Reflekslerin de.',
+      'Kanat vardı, plan yoktu.',
+      'Tarihe geçemedin, yastığa geçtin.',
+      'Annen sana dayıdan uzak dur demişti.',
+      'Sola dönsen kurtulurdun. Ya da sağa.',
+      'Bu gece de dayı kazandı.',
+      'Kardeşlerin izliyordu. Hâlâ gülüyorlar.',
+      'Yarın gece yine bekleriz.',
+      'Sekiz saat uyku onun hakkı, şaplak senin.'
+    ],
+    el: ['Beş parmak, bir sinek.', 'O elin altında ne işin vardı?', 'Şak! Temiz iş, itiraz yok.'],
+    supur: ['Süpürüldün. Toz muamelesi gördün.', 'O oklar süs değildi.', 'Elin tersiyle uğurlandın.'],
+    terlik: ['Bu evde terlik ıskalamaz.', 'Pat, pat, pat. Saymayı unuttun.', 'Terlik ayağa giyilir, sen boydan giydin.'],
+    gazete: ['Manşet oldun. Baskı biraz ağırdı.', 'Gazetenin iki ucu vardı, birini unuttun.', 'Bulmaca, soldan sağa üç harf: ŞAK.'],
+    ilac: ['Çam ferahlığında bir son.', 'O bulut yağmur bulutu değildi.', 'Derin nefes almasaydın iyiydi.'],
+    yenge: ['Dayıdan kaçtın, yengeye yakalandın.', 'Yengeyi uyandırmayacaktın.', 'Ojesi bozulduysa yandın.'],
+    again: {
+      el: 'Yine aynı el. Artık tanışıyor sayılırsınız.',
+      supur: 'Yine süpürüldün. Halının altı nasıl?',
+      terlik: 'Yine terlik. Aranızda bir şey var.',
+      gazete: 'Yine gazete. Abone misin?',
+      ilac: 'Yine ilaç. Kokusunu sevdin galiba.',
+      yenge: 'Yine yenge. Bu işin ustası o.'
+    },
+    thrice: {
+      el: 'Üçtür aynı el. Öpmeye mi geliyorsun?',
+      supur: 'Üçtür süpürülüyorsun. Faraş da gelsin mi?',
+      terlik: 'Üçtür terlik. Kaç numara giyiyorsun?',
+      gazete: 'Üçtür gazete. Köşe yazarı oldun.',
+      ilac: 'Üçtür ilaç. Buna artık parfüm denir.',
+      yenge: 'Üçtür yenge. Kayınvalideyi de çağıralım mı?'
+    },
+    zero: ['Sıfır. Dayı uyanmadı bile.', 'Daha vız diyemeden şak.', 'Sıfır. Kan grubunu bile öğrenemedin.'],
+    one: ['Bir damla. Tek bir damla!', 'Bu gece sana da uyku yok.'],
+    tie: ['Rekorla berabere. Kırmadın, okşadın.'],
+    close: ['Ramak kalmıştı. Ne zamanlama!', 'Az daha dayansaydın bayram edecektik.'],
+    record: ['Dayı sabaha kadar kaşınacak.', 'Rekor kırıldı, sen de biraz.', 'Mahallenin en tok sivrisineği sensin.'],
+    greedy: ['Kıl payı, kıl payı, kıl kalmadı.', 'Kıl payına alıştın, kıl koptu.'],
+    tenth: n => [`${n}. deneme. Dayı hâlâ dinç.`]
+  };
+  let lastLine = '';
+  function pickLine() {
+    const d = G.startBest - G.score,
+      one = a => {
+        const pool = a.filter(x => x !== lastLine);
+        return pool.length ? pool[(Math.random() * pool.length) | 0] : a[0];
+      };
+    let l;
+    if (G.record) l = one(LINES.record);
+    else if (G.startBest > 0 && d === 0) l = one(LINES.tie);
+    else if (G.causeRun === 3) l = LINES.thrice[G.cause];
+    else if (G.score === 0) l = one(LINES.zero);
+    else if (G.startBest > 0 && d === 1) l = one(LINES.one);
+    else if (G.startBest > 9 && d <= 4) l = one(LINES.close);
+    else if (G.causeRun >= 2 && Math.random() < 0.6 && lastLine !== LINES.again[G.cause]) l = LINES.again[G.cause];
+    else if (G.runs % 10 === 0) l = one(LINES.tenth(G.runs));
+    else if (G.streak >= 2) l = one(LINES.greedy);
+    else l = one(Math.random() < 0.45 ? LINES[G.cause] : LINES.any);
+    lastLine = l;
+    return l;
+  }
+  /** "It was n": the ending follows the last word you hear when the number is read out. */
+  function wasNumber(n) {
+    const ones = ['', "'di", "'ydi", "'tü", "'tü", "'ti", "'ydı", "'ydi", "'di", "'du"],
+      tens = ['', "'du", "'ydi", "'du", "'tı", "'ydi", "'tı", "'ti", "'di", "'dı"];
+    return n + (ones[n % 10] || tens[((n / 10) | 0) % 10] || (n % 1000 ? "'dü" : "'di"));
+  }
+  /** One short sentence under the teasing line: how far it was from the record. */
+  function pickMeta() {
+    const d = G.startBest - G.score;
+    if (G.record) return `Yeni rekor! Eskisi ${wasNumber(G.startBest)}.`;
+    if (G.startBest > 0) return d ? `Rekora ${d} puan kaldı.` : 'Bir puan daha yeterdi.';
+    return G.score ? 'İlk rekor cepte. Şimdi onu kır.' : 'Rekor henüz yok. Bir damla yeter.';
+  }
+  /* What the man mumbles as the itch gets worse. */
+  const MOODS = [
+    { at: 10, say: 'Hmm…' },
+    { at: 25, say: 'Kaşındım…' },
+    { at: 45, say: 'Kim var orda?' },
+    { at: 70, say: 'Uyutmadın be!' },
+    { at: 110, say: 'YETER BE!' },
+    { at: 170, say: 'Işığı açın!' },
+    { at: 250, say: 'Taşınıyorum!' }
+  ];
+
+  /* =====================================================================
+   5. Sound: everything is synthesised, nothing may ever throw
+   ===================================================================== */
+  const audio = {
+    ctx: null,
+    out: null,
+    buzz: null,
+    noise: null,
+    muted: !!store.get('muted', false),
+    grace: 0,
+    unlock() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const c = (this.ctx = new AC());
+          this.grace = performance.now() + 400;
+          const comp = c.createDynamicsCompressor();
+          comp.connect(c.destination);
+          this.out = c.createGain();
+          this.out.gain.value = this.muted ? 0 : 0.8;
+          this.out.connect(comp);
+          const buf = c.createBuffer(1, c.sampleRate, c.sampleRate),
+            d = buf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          this.noise = buf;
+          // the "vızz": two soft oscillators through a low-pass, with a wing-beat wobble
+          const g = c.createGain(),
+            lp = c.createBiquadFilter(),
+            a = c.createOscillator(),
+            b = c.createOscillator(),
+            lfo = c.createOscillator(),
+            lg = c.createGain();
+          g.gain.value = 0;
+          lp.type = 'lowpass';
+          lp.frequency.value = 850;
+          lp.Q.value = 0.4;
+          a.type = 'sawtooth';
+          b.type = 'triangle';
+          a.frequency.value = b.frequency.value = 210;
+          b.detune.value = 11;
+          lfo.frequency.value = 23;
+          lg.gain.value = 7;
+          lfo.connect(lg);
+          lg.connect(a.frequency);
+          lg.connect(b.frequency);
+          a.connect(lp);
+          b.connect(lp);
+          lp.connect(g);
+          g.connect(this.out);
+          a.start();
+          b.start();
+          lfo.start();
+          this.buzz = { g, a, b, lp };
+        }
+        if (this.ctx.state !== 'running') this.wake(true);
+      } catch (e) {
+        this.ctx = null;
+      }
+    },
+    wake(on) {
+      try {
+        const p = this.ctx && (on ? this.ctx.resume() : this.ctx.suspend());
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) {
+        /* ignore */
+      }
+    },
+    setMuted(m) {
+      this.muted = m;
+      store.set('muted', m);
+      try {
+        if (this.ctx) this.out.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.02);
+      } catch (e) {
+        /* ignore */
+      }
+    },
+    setBuzz(level, freq) {
+      try {
+        if (!this.buzz) return;
+        const t = this.ctx.currentTime;
+        this.buzz.g.gain.setTargetAtTime(level, t, 0.05);
+        this.buzz.a.frequency.setTargetAtTime(freq, t, 0.035);
+        this.buzz.b.frequency.setTargetAtTime(freq * 1.5, t, 0.035);
+      } catch (e) {
+        /* ignore */
+      }
+    },
+    /** While the context stands still (a phone call), sounds would pile up and all play at once afterwards.
+        Only the very first ones may wait for it to start. */
+    ready() {
+      return this.ctx && !this.muted && (this.ctx.state === 'running' || performance.now() < this.grace);
+    },
+    tone(type, f0, f1, dur, vol, delay = 0) {
+      try {
+        if (!this.ready()) return;
+        const c = this.ctx,
+          t = c.currentTime + delay,
+          o = c.createOscillator(),
+          g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        o.connect(g);
+        g.connect(this.out);
+        o.start(t);
+        o.stop(t + dur + 0.03);
+      } catch (e) {
+        /* ignore */
+      }
+    },
+    hiss(type, f0, f1, dur, vol, delay = 0, q = 0.8) {
+      try {
+        if (!this.ready()) return;
+        const c = this.ctx,
+          t = c.currentTime + delay,
+          s = c.createBufferSource(),
+          f = c.createBiquadFilter(),
+          g = c.createGain();
+        s.buffer = this.noise;
+        s.loop = true;
+        f.type = type;
+        f.Q.value = q;
+        f.frequency.setValueAtTime(f0, t);
+        f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        s.connect(f);
+        f.connect(g);
+        g.connect(this.out);
+        s.start(t, Math.random() * 0.5);
+        s.stop(t + dur + 0.03);
+      } catch (e) {
+        /* ignore */
+      }
+    },
+    slap(v = 1) {
+      this.hiss('bandpass', 1900, 700, 0.09, 0.34 * v);
+      this.tone('sine', 165, 62, 0.13, 0.34 * v);
+    },
+    splat() {
+      this.hiss('bandpass', 2300, 420, 0.16, 0.6);
+      this.tone('sine', 190, 42, 0.24, 0.6);
+      this.tone('triangle', 640, 90, 0.3, 0.13, 0.1);
+      this.hiss('lowpass', 260, 130, 0.75, 0.32, 0.75, 5);
+      this.hiss('lowpass', 420, 800, 0.4, 0.08, 1.6, 6); // back to snoring
+    },
+    /** Fresh drops in a row climb a hicaz scale from D5, one step each; stale ones just gulp. */
+    bite(v, fresh) {
+      const f = v < 3 ? [0, 430, 520][v] : 587.3 * 2 ** ([0, 1, 4, 5, 7, 8, 10, 12][Math.min(fresh, 8) - 1] / 12);
+      if (v < 3) return this.tone('sine', f, f * 1.5, 0.1, 0.17);
+      this.tone('sine', f * 0.6, f, 0.06, 0.15);
+      this.tone('triangle', f, f, 0.24, 0.15, 0.045);
+      this.tone('sine', f * 2, f * 2, 0.16, 0.05, 0.045);
+    },
+    /** "Tüh": a streak is gone. */
+    lost() {
+      this.tone('triangle', 392, 370, 0.09, 0.11, 0.1);
+      this.tone('triangle', 330, 208, 0.26, 0.12, 0.2);
+    },
+    near(n) {
+      this.hiss('bandpass', 700, 2600, 0.14, 0.12);
+      this.tone('triangle', 660 + n * 90, 990 + n * 130, 0.16, 0.13, 0.03);
+    },
+    record() {
+      [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 0.22, 0.14, i * 0.085));
+    }
+  };
+
+  /* =====================================================================
+   6. Layout and cached art
+   ===================================================================== */
+  const C = {
+    // dominant ochre, supporting green, one sharp red
+    wall: '#E2A02C',
+    wall2: '#DB9726',
+    glow: '#EDB040',
+    glow2: '#F5C258',
+    trim: '#C27E1A',
+    wood: '#B87319',
+    woodL: '#D8932F',
+    woodD: '#925610',
+    floor: '#A5661A',
+    floorD: '#8B5312',
+    ink: '#14302A',
+    deep: '#1D4A3F',
+    deep2: '#23574A',
+    mid: '#33745F',
+    sage: '#A9CDB0',
+    mint: '#E6F2DF',
+    mintD: '#C2DDC4',
+    mintDD: '#9FC4AA',
+    moon: '#FFE7A3',
+    moonD: '#F2CE74',
+    red: '#DD2442',
+    redD: '#A31431',
+    redL: '#FF7A7E',
+    cream: '#FFF6E2',
+    warn: '#FFC933', // danger tape: this yellow with ink, and nothing else on screen looks like it
+    blood: '#FF8565',
+    bloodD: '#E8604B',
+    skin: '#F5AD8B',
+    skinL: '#FFCDAE',
+    skinD: '#DB8468'
+  };
+  const cv = $('c'),
+    ctx = cv.getContext('2d', { alpha: false });
+  const V = {
+    w: 0,
+    h: 0,
+    dpr: 1,
+    k: 1,
+    ox: 0,
+    oy: 0,
+    L: 0,
+    R: 0,
+    T: 0,
+    B: 0,
+    back: null,
+    bed: null,
+    moon: { x: 180, y: 60, r: 48 }
+  };
+  const OVER = 14; // overscan so parallax and shake never show an edge
+
+  function layout() {
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight),
+      dpr = Math.min(2.5, devicePixelRatio || 1);
+    if (w === V.w && h === V.h && dpr === V.dpr && V.back) return;
+    if (V.back && w > h !== V.w > V.h) pause(); // nobody can play while turning the phone
+    V.w = w;
+    V.h = h;
+    V.dpr = dpr;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const k = (V.k = Math.min(w / 360, h / 640));
+    const extra = h / k - 640;
+    V.ox = (w - 360 * k) / 2;
+    V.oy = extra * 0.56 * k;
+    V.L = -V.ox / k;
+    V.R = V.L + w / k;
+    V.T = -V.oy / k;
+    V.B = V.T + h / k;
+
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)';
+    document.body.appendChild(probe);
+    const safe = (parseFloat(getComputedStyle(probe).paddingTop) || 0) / k;
+    probe.remove();
+    const top = V.T + safe + 8;
+    V.win = { x: 56, y: top, w: 248, h: 116 - top };
+    V.moon.r = Math.min(47 + Math.max(0, V.win.h - 108) * 0.16, 62, V.win.h / 2 - 5);
+    V.moon.y = top + Math.max(V.win.h * 0.47, V.moon.r + 6);
+
+    const st = document.documentElement.style,
+      X = x => x * k + V.ox + 'px',
+      Y = y => y * k + V.oy + 'px';
+    st.setProperty('--u', k + 'px');
+    const place = (el, x, y) => {
+      el.style.left = X(x);
+      el.style.top = Y(y);
+    };
+    place($('score'), V.moon.x, V.moon.y);
+    place($('best'), 95, V.moon.y);
+    place($('toast'), 180, 142 - 1.1 * Math.max(19, 16 / k)); // its lower edge stays above the wings
+    place($('count'), 180, CY);
+    const half = Math.min(w / 2, 285 * k);
+    $('panel').style.cssText = `left:${w / 2 - half}px;right:${w / 2 - half}px;top:${Y(484)};bottom:0`;
+    fitScore();
+    V.back = layer(drawBack, true);
+    V.bed = layer(drawBed);
+    sprites.clear();
+    queueSprites();
+  }
+  let stale = false; // the window or the graphics memory changed: the next frame lays out again
+  function repaint() {
+    V.back = null;
+    stale = true;
+  }
+  function fitScore() {
+    const digits = String(G.score).length;
+    $('score').style.fontSize = V.moon.r * V.k * [1.3, 1.3, 1.16, 0.88, 0.68][Math.min(digits, 4)] + 'px';
+  }
+  /** Paints a full-screen layer once; frames only blit it. */
+  function layer(draw, opaque) {
+    const c = document.createElement('canvas'),
+      s = V.k * V.dpr;
+    c.width = Math.ceil(cv.width + OVER * 2 * s);
+    c.height = Math.ceil(cv.height + OVER * 2 * s);
+    const g = c.getContext('2d', { alpha: !opaque });
+    g.setTransform(s, 0, 0, s, V.ox * V.dpr + OVER * s, V.oy * V.dpr + OVER * s);
+    draw(g);
+    c.addEventListener('contextrestored', repaint); // the browser lost its graphics process, and this picture with it
+    return c;
+  }
+  const blit = (c, dx, dy) => {
+    const s = V.k * V.dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c, Math.round((dx - OVER) * s), Math.round((dy - OVER) * s));
+  };
+
+  // --- path shorthands
+  const fill = (g, col) => {
+    g.fillStyle = col;
+    g.fill();
+  };
+  const stroke = (g, col, w) => {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.stroke();
+  };
+  const circ = (g, x, y, r) => {
+    g.beginPath();
+    g.arc(x, y, Math.max(0, r), 0, TAU);
+  };
+  const oval = (g, x, y, rx, ry, rot = 0) => {
+    g.beginPath();
+    g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU);
+  };
+  const rr = (g, x, y, w, h, r) => {
+    g.beginPath();
+    if (g.roundRect) return g.roundRect(x, y, w, h, r);
+    r = Math.min(r, w / 2, h / 2); // iOS 15
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+  const line = (g, ...p) => {
+    g.beginPath();
+    g.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+  };
+  const poly = (g, ...p) => {
+    line(g, ...p);
+    g.closePath();
+  };
+
+  /* --- layer 1: wall, window, furniture. Phones see the middle, wide screens see the room. */
+  function drawBack(g) {
+    const L = V.L - OVER,
+      R = V.R + OVER,
+      T = V.T - OVER,
+      B = V.B + OVER;
+    g.fillStyle = C.wall;
+    g.fillRect(L, T, R - L, B - T);
+    g.fillStyle = C.wall2;
+    for (let x = Math.floor(L / 60) * 60; x < R; x += 60) g.fillRect(x, T, 30, B - T);
+    // lamp light, in two flat steps
+    const lx = -205,
+      ly = 288;
+    circ(g, lx, ly, 330);
+    fill(g, C.glow);
+    circ(g, lx, ly, 205);
+    fill(g, C.glow2);
+    // floor
+    g.fillStyle = C.floor;
+    g.fillRect(L, 612, R - L, B - 612);
+    g.fillStyle = C.trim;
+    g.fillRect(L, 598, R - L, 14);
+    g.fillStyle = C.floorD;
+    g.fillRect(L, 612, R - L, 5);
+
+    drawWindow(g);
+    drawLeftSide(g, lx, ly);
+    drawRightSide(g);
+  }
+
+  function drawWindow(g) {
+    const w = V.win,
+      m = V.moon;
+    rr(g, w.x - 9, w.y - 9 + 5, w.w + 23, w.h + 18, 10);
+    fill(g, C.trim); // cast shadow, away from the lamp
+    rr(g, w.x - 9, w.y - 9, w.w + 18, w.h + 18, 10);
+    fill(g, C.mint);
+    rr(g, w.x - 9, w.y + w.h, w.w + 18, 9, 4);
+    fill(g, C.mintD);
+    g.save();
+    rr(g, w.x, w.y, w.w, w.h, 5);
+    g.clip();
+    g.fillStyle = C.deep;
+    g.fillRect(w.x, w.y, w.w, w.h);
+    circ(g, m.x, m.y, m.r * 1.5);
+    fill(g, C.deep2);
+    // stars, kept away from the "Rekor" label
+    const star = (x, y, r) => {
+      g.beginPath();
+      g.moveTo(x, y - r);
+      g.quadraticCurveTo(x, y, x + r, y);
+      g.quadraticCurveTo(x, y, x, y + r);
+      g.quadraticCurveTo(x, y, x - r, y);
+      g.quadraticCurveTo(x, y, x, y - r);
+      fill(g, C.moon);
+    };
+    star(258, m.y - 30, 6);
+    star(284, m.y - 2, 4);
+    star(246, m.y + 24, 3.5);
+    star(72, m.y - 34, 4.5);
+    if (w.h > 150) {
+      star(110, w.y + 24, 5);
+      star(230, w.y + 18, 4);
+      star(280, w.y + 40, 3);
+    }
+    drawMoon(g, C.moon, C.moonD);
+    drawTown(g);
+    g.restore();
+  }
+  function drawMoon(g, col, dark) {
+    const m = V.moon;
+    circ(g, m.x, m.y, m.r);
+    fill(g, col);
+    g.save();
+    g.clip(); // shadow side and rim craters
+    g.beginPath();
+    g.rect(m.x - 99, m.y - 99, 198, 198);
+    g.arc(m.x - 5, m.y - 4, m.r, 0, TAU, true);
+    fill(g, dark);
+    circ(g, m.x - m.r * 0.78, m.y - m.r * 0.34, m.r * 0.15);
+    fill(g, dark);
+    circ(g, m.x + m.r * 0.2, m.y + m.r * 0.86, m.r * 0.16);
+    fill(g, dark);
+    g.restore();
+  }
+  /** The record is broken: the moon turns to blood until the next run. Drawn over the cached wall. */
+  function drawBloodMoon() {
+    const g = ctx,
+      w = V.win,
+      m = V.moon;
+    if (bloodK < 0.01) return;
+    g.save();
+    g.beginPath();
+    g.rect(w.x, w.y, w.w, w.h);
+    g.clip();
+    g.globalAlpha = 0.3 * bloodK;
+    circ(g, m.x, m.y, m.r * (1.12 + 0.03 * Math.sin(vt * 2.2)));
+    fill(g, C.blood);
+    g.globalAlpha = bloodK;
+    drawMoon(g, C.blood, C.bloodD);
+    g.globalAlpha = 1;
+    drawTown(g);
+    g.restore();
+  }
+  /** Rooftops with a dome, two minarets and people who are also awake. */
+  function drawTown(g) {
+    const w = V.win,
+      y = w.y + w.h,
+      q = w.h > 130 ? 1 : 0.62; // a low window gets a lower town, so no minaret crosses the score
+    g.beginPath();
+    g.moveTo(w.x, y);
+    for (const [px, py] of [
+      [56, 18],
+      [66, 18],
+      [66, 34],
+      [69, 42],
+      [72, 34],
+      [72, 14],
+      [78, 14]
+    ])
+      g.lineTo(px, y - py * q);
+    g.bezierCurveTo(80, y - 34 * q, 112, y - 34 * q, 114, y - 14 * q);
+    for (const [px, py] of [
+      [120, 14],
+      [120, 34],
+      [123, 42],
+      [126, 34],
+      [126, 12],
+      [146, 12],
+      [146, 22],
+      [168, 22],
+      [168, 13],
+      [196, 13],
+      [196, 20],
+      [220, 20],
+      [220, 12],
+      [240, 12],
+      [240, 30],
+      [268, 30],
+      [268, 18],
+      [304, 18],
+      [304, 0]
+    ])
+      g.lineTo(px, y - py * q);
+    g.closePath();
+    fill(g, C.ink);
+    g.fillStyle = C.moon;
+    for (const [px, py] of [
+      [92, 15],
+      [153, 16],
+      [205, 14],
+      [247, 24],
+      [256, 15],
+      [282, 12]
+    ])
+      g.fillRect(px, y - py * q, 5, 6 * q);
+  }
+
+  function drawLeftSide(g, lx, ly) {
+    // nightstand
+    rr(g, lx - 62, 452, 150, 152, 8);
+    fill(g, C.woodD);
+    rr(g, lx - 66, 452, 144, 150, 8);
+    fill(g, C.wood);
+    rr(g, lx - 74, 440, 162, 16, 6);
+    fill(g, C.woodL);
+    for (const y of [470, 532]) {
+      rr(g, lx - 52, y, 116, 50, 6);
+      fill(g, C.woodD);
+      rr(g, lx - 52, y, 113, 46, 6);
+      fill(g, C.woodL);
+      circ(g, lx + 5, y + 23, 6);
+      fill(g, C.ink);
+    }
+    // lamp
+    rr(g, lx - 5, ly + 34, 10, 104, 4);
+    fill(g, C.deep);
+    oval(g, lx, 440, 34, 9);
+    fill(g, C.deep);
+    oval(g, lx - 3, 437, 30, 7);
+    fill(g, C.mid);
+    poly(g, lx - 34, ly - 36, lx + 34, ly - 36, lx + 62, ly + 42, lx - 62, ly + 42);
+    fill(g, C.moon);
+    poly(g, lx + 10, ly - 36, lx + 34, ly - 36, lx + 62, ly + 42, lx + 22, ly + 42);
+    fill(g, C.moonD);
+    rr(g, lx - 64, ly + 38, 128, 7, 3);
+    fill(g, C.red);
+    rr(g, lx - 36, ly - 40, 72, 7, 3);
+    fill(g, C.red);
+    // glass with the dentures
+    rr(g, lx + 40, 398, 36, 42, 5);
+    fill(g, C.mintD);
+    rr(g, lx + 43, 410, 30, 27, 4);
+    fill(g, C.sage);
+    rr(g, lx + 47, 414, 22, 8, 4);
+    fill(g, C.redL);
+    rr(g, lx + 47, 425, 22, 8, 4);
+    fill(g, C.redL);
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 4; i++) {
+      g.fillRect(lx + 49 + i * 5, 420, 4, 4);
+      g.fillRect(lx + 49 + i * 5, 424.5, 4, 4);
+    }
+    // coat hook with a striped towel
+    const hx = lx - 128;
+    rr(g, hx - 40, 300, 84, 10, 4);
+    fill(g, C.woodD);
+    rr(g, hx - 24, 308, 50, 150, 6);
+    fill(g, C.mintD);
+    rr(g, hx - 28, 308, 50, 146, 6);
+    fill(g, C.mint);
+    g.fillStyle = C.mid;
+    g.fillRect(hx - 28, 408, 50, 9);
+    g.fillRect(hx - 28, 424, 50, 5);
+  }
+
+  function drawRightSide(g) {
+    // wedding photo: he had more hair back then
+    const px = 548,
+      py = 60;
+    rr(g, px + 6, py + 7, 116, 138, 8);
+    fill(g, C.trim);
+    rr(g, px, py, 116, 138, 8);
+    fill(g, C.woodD);
+    rr(g, px + 9, py + 9, 98, 120, 4);
+    fill(g, C.sage);
+    g.save();
+    rr(g, px + 9, py + 9, 98, 120, 4);
+    g.clip();
+    oval(g, px + 40, py + 130, 30, 46);
+    fill(g, C.ink);
+    oval(g, px + 80, py + 134, 28, 44);
+    fill(g, C.mint);
+    circ(g, px + 40, py + 66, 19);
+    fill(g, C.skin);
+    circ(g, px + 78, py + 72, 17);
+    fill(g, C.skin);
+    g.beginPath();
+    g.arc(px + 40, py + 61, 20, Math.PI, 0);
+    fill(g, C.ink);
+    g.beginPath();
+    g.arc(px + 78, py + 69, 19, Math.PI * 0.95, 0.15);
+    fill(g, C.woodD);
+    oval(g, px + 40, py + 74, 12, 4);
+    fill(g, C.ink);
+    poly(g, px + 34, py + 92, px + 46, py + 98, px + 46, py + 92, px + 34, py + 98);
+    fill(g, C.red);
+    g.restore();
+    // plant
+    const x = 640;
+    const leaf = (a, l, w, col) => {
+      g.save();
+      g.translate(x, 500);
+      g.rotate(a);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.bezierCurveTo(w, -l * 0.3, w, -l * 0.75, 0, -l);
+      g.bezierCurveTo(-w, -l * 0.75, -w, -l * 0.3, 0, 0);
+      fill(g, col);
+      g.restore();
+    };
+    leaf(-0.95, 130, 30, C.deep);
+    leaf(0.9, 140, 32, C.deep);
+    leaf(-0.5, 180, 34, C.mid);
+    leaf(0.45, 170, 34, C.deep2);
+    leaf(-0.05, 215, 36, C.mid);
+    leaf(-1.35, 90, 24, C.mid);
+    leaf(1.3, 95, 24, C.mid);
+    poly(g, x - 46, 498, x + 46, 498, x + 34, 600, x - 34, 600);
+    fill(g, C.mint);
+    poly(g, x + 12, 498, x + 46, 498, x + 34, 600, x + 8, 600);
+    fill(g, C.mintD);
+    rr(g, x - 52, 490, 104, 18, 6);
+    fill(g, C.mint);
+    rr(g, x + 14, 490, 38, 18, 6);
+    fill(g, C.mintD);
+  }
+
+  /* --- layer 2: headboard, pillows, the wife's back of the head */
+  function drawBed(g) {
+    const L = -112,
+      R = 536;
+    const board = (o, col) => {
+      g.beginPath();
+      g.moveTo(L + o, 640);
+      g.lineTo(L + o, 176);
+      g.bezierCurveTo(L + 10 + o, 116, 80, 128 + o, 212, 126 + o);
+      g.bezierCurveTo(350, 128 + o, R - 10 - o, 116, R - o, 176);
+      g.lineTo(R - o, 640);
+      g.closePath();
+      fill(g, col);
+    };
+    g.save();
+    g.translate(9, 5);
+    board(0, C.trim);
+    g.restore();
+    board(0, C.woodL);
+    g.save();
+    g.translate(2, 6);
+    board(3, C.wood);
+    g.restore();
+    for (const [a, b] of [
+      [-86, 34],
+      [48, 316],
+      [330, 512]
+    ]) {
+      rr(g, a, 158, b - a, 260, 18);
+      fill(g, C.woodD);
+      rr(g, a + 4, 163, b - a - 4, 260, 16);
+      fill(g, '#A96716');
+    }
+    for (const x of [L, R]) {
+      rr(g, x - 12, 150, 26, 500, 8);
+      fill(g, C.woodD);
+      rr(g, x - 14, 150, 22, 500, 8);
+      fill(g, C.woodL);
+      circ(g, x - 1, 146, 17);
+      fill(g, C.woodD);
+      circ(g, x - 3, 144, 15);
+      fill(g, C.woodL);
+    }
+
+    // the other half of the bed (only wide screens see it)
+    pillow(g, 374, 214, 152, 330);
+    g.save();
+    g.translate(452, 392);
+    oval(g, 8, 10, 60, 72);
+    fill(g, C.mintDD);
+    oval(g, 0, 0, 56, 68);
+    fill(g, '#6B3410');
+    for (const [x, y, a] of [
+      [-30, -34, -0.5],
+      [2, -48, 0],
+      [33, -32, 0.5],
+      [-38, 2, -0.3],
+      [-2, -10, 0],
+      [36, 4, 0.3],
+      [-26, 36, -0.4],
+      [10, 28, 0.1]
+    ]) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      rr(g, -13, -9, 28, 20, 9);
+      fill(g, C.redD);
+      rr(g, -14, -10, 28, 18, 9);
+      fill(g, C.red);
+      g.fillStyle = C.redL;
+      g.fillRect(-9, -7, 18, 3);
+      g.restore();
+    }
+    g.restore();
+
+    pillow(g, 0, 152, 360, 420);
+    // the dent his head has made
+    oval(g, 194, 366, 132, 158);
+    fill(g, C.mintD);
+  }
+  function pillow(g, x, y, w, h) {
+    const p = (dx, dy, col) => {
+      g.save();
+      g.translate(x + dx, y + dy);
+      g.beginPath();
+      g.moveTo(8, 12);
+      g.bezierCurveTo(w * 0.3, -12, w * 0.7, -12, w - 8, 12);
+      g.quadraticCurveTo(w + 6, 14, w - 1, 28);
+      g.bezierCurveTo(w - 16, h * 0.35, w - 16, h * 0.65, w - 1, h - 24);
+      g.quadraticCurveTo(w + 6, h - 8, w - 10, h - 8);
+      g.bezierCurveTo(w * 0.7, h + 10, w * 0.3, h + 10, 10, h - 8);
+      g.quadraticCurveTo(-6, h - 8, 1, h - 24);
+      g.bezierCurveTo(16, h * 0.65, 16, h * 0.35, 1, 28);
+      g.quadraticCurveTo(-6, 14, 8, 12);
+      g.closePath();
+      fill(g, col);
+      g.restore();
+    };
+    p(5, 9, C.woodD);
+    p(0, 0, C.mintD);
+    g.save();
+    p(0, 0, C.mintD);
+    g.clip();
+    p(-9, -7, C.mint);
+    g.restore();
+    g.lineCap = 'round';
+    for (const [a, b, c, d] of [
+      [18, 26, 44, 48],
+      [30, 18, 52, 32],
+      [w - 20, 26, w - 46, 50],
+      [w - 32, 18, w - 54, 34]
+    ]) {
+      line(g, x + a, y + b, x + c, y + d);
+      stroke(g, C.mintD, 4);
+    }
+  }
+
+  /* --- rotated sprites with a world-fixed light (top-left), built on demand ------------- */
+  const sprites = new Map();
+  const TURNS = 12;
+  function sprite(name, rot, mirror) {
+    const step = TAU / TURNS,
+      q = Math.round(rot / step),
+      key = name + (((q % TURNS) + TURNS) % TURNS) + (mirror ? 'm' : '');
+    let s = sprites.get(key);
+    if (!s) {
+      s = litSprite(ART[name], q * step, mirror);
+      sprites.set(key, s);
+    }
+    return { c: s, rest: rot - q * step };
+  }
+  /* A slow phone paints a sprite for 40 ms, too long for the frame in which a blow lands. So every pose
+     a limb can take is queued here, and painted one per frame while a panel is up. */
+  const queue = [];
+  function queueSprites() {
+    queue.length = 0;
+    for (let i = 0; i < 60; i++) {
+      const p = TRACK.at((i / 60) * LEN);
+      for (const side of [-1, 1]) {
+        if ((p.x - CX) * side < -45) continue; // that arm does not reach over here
+        const hand = armDir(p, side).rot,
+          slip = slipDir(p, side).rot;
+        queue.push(['can', canDir(p).rot, false], ['slipperShadow', slip, side < 0], ['slipper', slip, side < 0]);
+        if (side > 0) queue.push(['yenge', hand, true]);
+        queue.push(['handShadow', hand, side > 0], ['hand', hand, side > 0]);
+      }
+    }
+  }
+  function paintNext() {
+    for (const n = sprites.size; queue.length && sprites.size === n; ) sprite(...queue.pop());
+  }
+  function litSprite(art, rot, mirror) {
+    const S = 210,
+      r = Math.min(V.k * V.dpr * 1.15, 3.5), // big tablets would need 200 MB for more
+      mk = () => {
+        const c = document.createElement('canvas');
+        c.width = c.height = Math.ceil(S * r);
+        const g = c.getContext('2d');
+        g.scale(r, r);
+        g.translate(S / 2, S / 2);
+        g.lineCap = g.lineJoin = 'round';
+        return [c, g];
+      };
+    const put = (g, dx, dy, f) => {
+      g.save();
+      g.translate(dx, dy);
+      g.rotate(rot);
+      if (mirror) g.scale(-1, 1);
+      f(g);
+      g.restore();
+    };
+    const [a, ga] = mk();
+    if (art.flat) {
+      put(ga, 0, 0, g => art.sil(g, art.flat));
+      return a;
+    }
+    put(ga, 0, 0, g => art.sil(g, art.light));
+    ga.globalCompositeOperation = 'source-atop';
+    put(ga, 2.6, 2.4, g => art.sil(g, art.base));
+    const [b, gb] = mk();
+    put(gb, 0, 0, g => art.sil(g, art.shade));
+    gb.globalCompositeOperation = 'destination-out';
+    put(gb, -6, -5, g => art.sil(g, '#000'));
+    ga.setTransform(1, 0, 0, 1, 0, 0);
+    ga.drawImage(b, 0, 0);
+    ga.scale(r, r);
+    ga.translate(S / 2, S / 2);
+    ga.globalCompositeOperation = 'source-over';
+    put(ga, 0, 0, art.detail);
+    return a;
+  }
+  function drawSprite(name, x, y, rot, scale = 1, alpha = 1, mirror = false) {
+    const s = sprite(name, rot, mirror),
+      S = 210;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(s.rest);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(s.c, -S / 2, -S / 2, S, S);
+    ctx.restore();
+  }
+
+  /* Art is drawn with the fingers up (-y) and the wrist down (+y); the origin is what hits. */
+  const seg = (g, x0, y0, x1, y1, w, col) => {
+    line(g, x0, y0, x1, y1);
+    stroke(g, col, w);
+  };
+  function openHand(g, col) {
+    seg(g, -25, -6, -33, -45, 17, col);
+    seg(g, -9, -10, -11, -60, 18.5, col);
+    seg(g, 9, -10, 12, -57, 18, col);
+    seg(g, 25, -6, 33, -40, 16, col);
+    seg(g, 24, 24, 50, -2, 18, col);
+    rr(g, -35, -22, 70, 58, 24);
+    fill(g, col);
+    seg(g, 0, 20, 0, 60, 36, col);
+  }
+  function handDetail(nail, skinD) {
+    return g => {
+      for (const [x, y, a] of [
+        [-32.5, -46, -0.2],
+        [-11, -61, -0.04],
+        [12, -58, 0.06],
+        [32.5, -41, 0.22],
+        [50, -3, 0.8]
+      ]) {
+        oval(g, x, y - 1, 4.6, 5.6, a);
+        fill(g, nail);
+      }
+      for (const [x, y] of [
+        [-22, -9],
+        [-8, -13],
+        [8, -13],
+        [22, -9]
+      ]) {
+        g.beginPath();
+        g.arc(x, y + 5, 5, Math.PI * 1.15, Math.PI * 1.85);
+        stroke(g, skinD, 2.4);
+      }
+    };
+  }
+  /* A house slipper from above, toes up: foot-shaped sole, cream footbed, wide strap, open toe and heel. */
+  function solePath(g) {
+    g.beginPath();
+    g.moveTo(-9, -74);
+    g.bezierCurveTo(14, -78, 31, -60, 35, -36);
+    g.bezierCurveTo(38, -14, 28, 6, 26, 24);
+    g.bezierCurveTo(25, 36, 25, 42, 22, 50);
+    g.bezierCurveTo(14, 66, -14, 66, -21, 50);
+    g.bezierCurveTo(-25, 38, -18, 22, -22, 4);
+    g.bezierCurveTo(-26, -14, -36, -26, -34, -48);
+    g.bezierCurveTo(-32, -64, -22, -72, -9, -74);
+    g.closePath();
+  }
+  function strapPath(g) {
+    g.beginPath();
+    g.moveTo(-39, -42);
+    g.quadraticCurveTo(0, -62, 39, -36);
+    g.quadraticCurveTo(43, -14, 34, 4);
+    g.quadraticCurveTo(2, -14, -27, 2);
+    g.quadraticCurveTo(-41, -18, -39, -42);
+    g.closePath();
+  }
+  function slipperShape(g, col) {
+    solePath(g);
+    fill(g, col);
+    strapPath(g);
+    fill(g, col);
+  }
+  /** What it leaves on the pillow: the same outline with the tread showing. */
+  function slipperTread(g, col) {
+    solePath(g);
+    fill(g, col);
+    g.globalCompositeOperation = 'destination-out';
+    for (const y of [-56, -42, -28, -14, 26, 38, 50]) {
+      g.beginPath();
+      g.moveTo(-40, y);
+      for (let x = -40; x < 40; x += 10) g.lineTo(x + 5, y + (Math.round(x / 10) % 2 ? 5 : -1));
+      stroke(g, '#000', 3.4);
+    }
+  }
+  function slipperDetail(g) {
+    // the hand pinches the heel from behind: palm behind the sole, only the thumb on top
+    g.save();
+    solePath(g);
+    g.rect(-105, -105, 210, 210);
+    g.clip('evenodd');
+    seg(g, 0, 72, 0, 104, 33, C.skinD);
+    seg(g, -1, 72, -1, 104, 29, C.skin);
+    rr(g, -26, 50, 52, 36, 16);
+    fill(g, C.skinD);
+    rr(g, -26, 50, 49, 33, 15);
+    fill(g, C.skin);
+    g.restore();
+    // footbed
+    g.save();
+    g.translate(0.5, -5);
+    g.scale(0.8, 0.86);
+    solePath(g);
+    g.restore();
+    fill(g, C.cream);
+    g.save();
+    g.clip();
+    oval(g, 0, 33, 13, 15);
+    fill(g, C.moon); // worn by the heel
+    g.save();
+    g.translate(1, 9); // it is dark under the strap
+    strapPath(g);
+    fill(g, C.woodD);
+    g.restore();
+    g.restore();
+    // checked strap
+    strapPath(g);
+    fill(g, C.wall);
+    g.save();
+    g.clip();
+    for (const [x, col, w] of [
+      [-22, C.woodD, 7],
+      [2, C.woodD, 7],
+      [26, C.woodD, 7],
+      [-10, C.moon, 2.6],
+      [14, C.moon, 2.6]
+    ]) {
+      line(g, x, -64, x + 1, 8);
+      stroke(g, col, w);
+    }
+    for (const [y, col, w] of [
+      [-30, C.woodD, 7],
+      [-19, C.moon, 2.6]
+    ]) {
+      g.beginPath();
+      g.moveTo(-44, y + 4);
+      g.quadraticCurveTo(0, y - 16, 44, y + 6);
+      stroke(g, col, w);
+    }
+    g.restore();
+    strapPath(g);
+    stroke(g, C.ink, 3.2);
+    seg(g, -9, 70, 3, 49, 14.5, C.skinD);
+    seg(g, -9.5, 69, 2.5, 48, 12, C.skin);
+    oval(g, 4, 45, 3.6, 4.4, 0.5);
+    fill(g, '#FFDCC6');
+  }
+  function fist(g, col) {
+    rr(g, -25, 52, 50, 32, 15);
+    fill(g, col);
+    seg(g, 0, 70, 0, 100, 34, col);
+  }
+  const fistDetail = g => {
+    for (const x of [-12, 0, 12]) seg(g, x, 55, x, 68, 2.4, C.skinD);
+  };
+  const canShape = (g, col) => {
+    rr(g, -22, -30, 44, 86, 10);
+    fill(g, col);
+    rr(g, -14, -44, 28, 20, 6);
+    fill(g, col);
+    rr(g, -6, -52, 12, 12, 3);
+    fill(g, col);
+  };
+  const ART = {
+    hand: { sil: openHand, light: C.skinL, base: C.skin, shade: C.skinD, detail: handDetail('#FFDCC6', C.skinD) },
+    yenge: { sil: openHand, light: '#FFDCC2', base: '#F9C0A0', shade: '#DE9477', detail: handDetail(C.red, '#DE9477') },
+    handShadow: { sil: openHand, flat: C.ink },
+    handPrint: { sil: openHand, flat: C.red },
+    slipper: { sil: slipperShape, light: C.woodL, base: C.woodD, shade: '#6B3D0A', detail: slipperDetail },
+    slipperShadow: { sil: slipperShape, flat: C.ink },
+    slipperPrint: { sil: slipperTread, flat: C.red },
+    can: {
+      sil: canShape,
+      light: '#5FA98D',
+      base: C.mid,
+      shade: C.deep,
+      detail(g) {
+        // the label: a mosquito, crossed out
+        g.fillStyle = C.cream;
+        g.fillRect(-22, -16, 44, 36);
+        for (const s of [-1, 1]) {
+          oval(g, s * 6.5, 0, 6.5, 3, -0.4 * s);
+          fill(g, C.sage);
+          line(g, s * 2, 4, s * 9, 7, s * 11, 12);
+          stroke(g, C.ink, 1.8);
+        }
+        oval(g, 0, 4, 3, 7.5);
+        fill(g, C.ink);
+        circ(g, 0, -5, 3.6);
+        fill(g, C.ink);
+        seg(g, -14, 15, 14, -11, 3.6, C.red);
+        rr(g, -6, -52, 12, 12, 3);
+        fill(g, C.ink);
+        g.save();
+        g.translate(0, -28);
+        fist(g, C.skin);
+        fistDetail(g);
+        g.restore();
+      }
+    }
+  };
+
+  /* =====================================================================
+   7. View state: springs, particles, moods
+   ===================================================================== */
+  const F = {
+    // the face
+    anger: 0,
+    eyeL: 0,
+    eyeR: 0,
+    twitch: 0,
+    sq: 0,
+    sqV: 0,
+    sqx: 0,
+    sqy: 1,
+    smile: 0,
+    bites: [],
+    say: '',
+    sayT: 0,
+    mood: 0,
+    bubble: 1
+  };
+  const M = { face: 1, sq: 0, sqV: 0, tilt: 0, grin: 0, fear: 0, red: 0, full: 0, trail: [] }; // the mosquito
+  const fx = []; // particles
+  let vt = 0,
+    shake = 0,
+    panelK = 1,
+    bloodK = 0, // 1 once the record is broken
+    tuck = { L: 1, R: 1 };
+  const add = o => {
+    if (fx.length < 170) fx.push(Object.assign({ t: 0, life: 1, vx: 0, vy: 0, g: 0, rot: 0, vr: 0 }, o));
+  };
+
+  function burst(x, y, n, col, sp, r, life = 0.5) {
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU),
+        v = rand(0.4, 1) * sp;
+      add({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(0.5, 1) * r, col, life: life * rand(0.7, 1.2) });
+    }
+  }
+  // rises, except under the top of the track: there it would float up over the drops and the bands
+  const floatText = (x, y, str, col, size) => {
+    x = clamp(x, V.L + 46, V.R - 46);
+    while (fx.some(f => f.k === 'text' && f.t < 0.7 && Math.abs(f.y - y) < 24 && Math.abs(f.x - x) < 80)) y += 26; // below the one that is still up
+    add({ k: 'text', x, y, vy: y < 260 ? 12 : -46, str, col, size, life: 0.95 });
+  };
+
+  emit = (type, e = {}) => {
+    const p = TRACK.at(e.s !== undefined ? e.s : G.p.s),
+      live = !manual;
+    switch (type) {
+      case 'start':
+        show('');
+        F.smile = 0;
+        F.bites.length = 0;
+        F.mood = 0;
+        F.sayT = 0;
+        M.trail.length = 0;
+        M.full = 0;
+        M.red = 0;
+        ghost = null;
+        fx.length = 0;
+        F.eyeL = F.eyeR = 0;
+        $('toast').classList.remove('show');
+        setScore();
+        showBest();
+        if (live) audio.tone('triangle', 330, 660, 0.12, 0.12);
+        break;
+      case 'turn':
+        M.sqV -= 9;
+        if (e.quiet) break;
+        for (let i = 0; i < 3; i++)
+          add({ k: 'dot', x: p.x, y: p.y, vx: rand(-40, 40), vy: rand(-40, 40), r: rand(2, 4), col: C.mintDD, life: 0.3 });
+        if (live) audio.tone('sine', G.p.dir > 0 ? 520 : 400, G.p.dir > 0 ? 640 : 330, 0.05, 0.05);
+        break;
+      case 'bite': {
+        if (F.bites.length > 17) F.bites.shift();
+        F.bites.push({ x: (p.x - CX) * 0.755, y: (p.y - CY) * 0.755, k: 0, kv: 0 });
+        F.twitch = 1;
+        F.bubble = 0;
+        M.grin = 0.5;
+        M.red = 1;
+        M.sqV += 7;
+        M.full = clamp(G.score / 60, 0, 1);
+        burst(p.x, p.y, 5 + e.value * 2, C.red, 120, 4.5);
+        floatText(p.x - p.nx * 34, p.y - p.ny * 30 - 6, '+' + e.n, C.red, e.fresh ? 24 + 3 * Math.min(e.fresh, 4) : 20);
+        if (live) audio.bite(e.value, e.fresh);
+        if (live && e.lost > 1) audio.lost();
+        break;
+      }
+      case 'dry':
+        burst(p.x, p.y, 4, C.redD, 30, 3);
+        if (live && e.lost > 1) audio.lost();
+        break;
+      case 'score':
+        setScore(true);
+        break;
+      case 'record':
+        $('toast').classList.remove('show');
+        void $('toast').offsetWidth;
+        $('toast').classList.add('show');
+        for (let i = 0; i < (calm ? 8 : 30); i++)
+          add({
+            k: 'bit',
+            x: V.moon.x + rand(-50, 50),
+            y: V.moon.y + rand(10, 40),
+            vx: rand(-150, 150),
+            vy: rand(-170, 40),
+            g: 260,
+            r: rand(4, 7),
+            rot: rand(0, 6),
+            vr: rand(-9, 9),
+            col: [C.red, C.moon, C.mid, C.mint][i % 4],
+            life: rand(1, 1.7)
+          });
+        if (live) audio.record();
+        break;
+      case 'land': {
+        const q = TRACK.at(e.z.c0),
+          soft = e.h.kind === 'ilac' || e.h.kind === 'supur';
+        if (e.h.kind === 'ilac') {
+          if (e.j === 0 && live) audio.hiss('highpass', 3200, 5200, 1.9, 0.07);
+          break;
+        }
+        if (live) soft ? audio.hiss('bandpass', 500, 1500, 0.5, 0.16) : audio.slap(e.h.kind === 'gazete' ? 1.1 : 0.85);
+        if (soft) break;
+        headKick(-q.nx, -q.ny, 5);
+        shake = Math.max(shake, 3.5);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU + 0.2;
+          add({ k: 'ray', x: q.x, y: q.y, a, r: 40, len: 18, col: C.ink, life: 0.2 });
+        }
+        if (!calm)
+          for (let i = 0; i < 2; i++)
+            add({
+              k: 'feather',
+              x: q.x + rand(-20, 20),
+              y: q.y,
+              vx: rand(-40, 40),
+              vy: rand(-90, -40),
+              g: 70,
+              rot: rand(0, 6),
+              vr: rand(-2, 2),
+              r: 8,
+              life: 1.5
+            });
+        break;
+      }
+      case 'near':
+        M.grin = 0.9;
+        floatText(p.x - p.nx * 58, p.y - p.ny * 44, 'Kıl payı +' + e.n, C.ink, 18 + e.streak * 1.5);
+        for (let i = 0; i < 8; i++) {
+          const a = rand(0, TAU);
+          add({ k: 'ray', x: p.x, y: p.y, a, r: 18, len: 12, col: C.wall, life: 0.3 });
+        }
+        if (live) audio.near(e.streak);
+        break;
+      case 'dead': {
+        shake = 13;
+        F.say = '';
+        F.sayT = 0;
+        for (const f of fx) if (f.k === 'text') f.life = Math.min(f.life, f.t + 0.12); // nothing floats over the picture
+        const gas = e.h.kind === 'ilac';
+        if (!gas) burst(p.x, p.y, 20, C.red, 260, 7, 0.6);
+        $('deadLine').textContent = pickLine();
+        $('deadMeta').textContent = pickMeta();
+        if (live) {
+          gas ? (audio.tone('triangle', 500, 70, 0.7, 0.16), audio.splat()) : audio.splat();
+        }
+        break;
+      }
+      case 'pause':
+        show('paused');
+        break;
+      case 'resume':
+        show('');
+        break;
+      case 'go':
+        if (live) audio.tone('triangle', 440, 660, 0.1, 0.1);
+        break;
+    }
+  };
+  let ghost = null;
+  const headKick = (x, y, v) => {
+    F.sqx = x;
+    F.sqy = y;
+    F.sqV += v;
+  };
+
+  function show(which) {
+    for (const id of ['menu', 'dead', 'paused']) $('v-' + id).classList.toggle('on', id === which);
+    view.panel = which;
+  }
+  const view = { panel: 'menu' };
+  function setScore(pop) {
+    const el = $('score');
+    el.firstElementChild.textContent = G.mode === 'menu' ? '' : G.score;
+    fitScore();
+    if (pop) {
+      el.classList.remove('pop');
+      void el.offsetWidth;
+      el.classList.add('pop');
+    }
+    if (G.best === G.score) showBest();
+  }
+  function showBest() {
+    const b = $('best');
+    b.style.visibility = G.best > 0 ? 'visible' : 'hidden';
+    b.lastElementChild.textContent = G.best;
+  }
+
+  function spring(o, x, v, k, d, dt) {
+    o[v] += (-k * o[x] - d * o[v]) * dt;
+    o[x] += o[v] * dt;
+  }
+
+  function updateView(dt, p) {
+    const soft = Math.min(dt, 1 / 30); // springs blow up on the long steps of a slow phone
+    vt += dt;
+    const ease = (a, b, r) => lerp(a, b, 1 - Math.exp(-r * dt));
+    shake = calm ? 0 : ease(shake, 0, 11);
+    const up = view.panel ? 1 : 0;
+    panelK = ease(panelK, up, 11);
+    bloodK = G.record ? Math.min(1, bloodK + dt / 0.6) : ease(bloodK, 0, 9);
+
+    // face
+    const dead = G.mode === 'dead',
+      play = G.mode === 'play' || G.mode === 'paused',
+      sc = play ? G.score : 0;
+    F.anger = ease(F.anger, play ? clamp((sc - 6) / 90, 0, 1) : 0, dead ? 6 : 2);
+    F.eyeR = ease(F.eyeR, sc >= 25 ? clamp(0.45 + (sc - 25) / 60, 0, 0.92) : F.twitch > 0.6 && sc > 9 ? 0.3 : 0, 7);
+    F.eyeL = ease(F.eyeL, sc >= 45 ? clamp(0.4 + (sc - 45) / 70, 0, 0.92) : 0, 7);
+    F.smile = ease(F.smile, dead && G.modeT > 0.3 ? 1 : 0, 8);
+    F.twitch = ease(F.twitch, 0, 5);
+    F.bubble = Math.min(1, F.bubble + dt * (sc < 10 ? 0.35 : -1));
+    if (F.bubble < 0) F.bubble = 0;
+    spring(F, 'sq', 'sqV', 420, 17, soft);
+    for (const b of F.bites) {
+      b.kv += (260 * (1 - b.k) - 13 * b.kv) * soft;
+      b.k += b.kv * soft;
+    }
+    F.sayT -= dt;
+    if (G.mode === 'play') {
+      const m = MOODS[F.mood];
+      if (m && sc >= m.at) {
+        F.say = m.say;
+        F.sayT = 1.7;
+        F.mood++;
+      }
+    }
+
+    // mosquito: faces where it flies; on the flanks, where that is vertical, it pitches instead
+    const q = TRACK.at(p + G.p.dir * 2),
+      here = TRACK.at(p),
+      dx = q.x - here.x,
+      dy = q.y - here.y;
+    const want = Math.abs(dx) > 0.25 ? Math.sign(dx) : Math.sign(M.face) || 1;
+    M.face = ease(M.face, want, 24);
+    M.tilt = ease(M.tilt, clamp(Math.atan2(dy, Math.abs(dx) + 0.6), -0.85, 0.85) * 0.8, 18);
+    spring(M, 'sq', 'sqV', 520, 19, soft);
+    M.grin -= dt;
+    M.red = ease(M.red, 0, 1.2);
+    let fear = 0;
+    for (const h of G.haz)
+      for (const z of h.zones) {
+        const left = z.a - G.t;
+        if (left > -0.05 && left < 0.5 && Math.abs(wrap(p - z.c0)) < z.w0 + 14) fear = 1;
+      }
+    M.fear = ease(M.fear, fear, 16);
+    if (G.mode === 'play' || G.mode === 'menu') M.trail.push({ s: p, t: vt });
+    while (M.trail.length && vt - M.trail[0].t > 0.62) M.trail.shift();
+
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const f = fx[i];
+      f.t += dt;
+      if (f.t > f.life) {
+        fx.splice(i, 1);
+        continue;
+      }
+      f.vy += f.g * dt;
+      const drag = f.k === 'dot' ? Math.exp(-3.5 * dt) : 1;
+      f.vx *= drag;
+      f.vy *= f.k === 'text' ? Math.exp(-2 * dt) : drag;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.rot += f.vr * dt;
+    }
+    if (dead && !ghost && G.modeT > 0.55) {
+      const d = TRACK.at(G.death.s);
+      ghost = { x: d.x, y: d.y, t: 0 };
+    }
+    if (ghost) ghost.t += dt;
+
+    for (const a of ['L', 'R']) {
+      const busy = G.haz.some(h => h.arm === a);
+      tuck[a] = ease(tuck[a], busy ? 0 : 1, busy ? 16 : 8);
+    }
+    // sound follows speed and direction; it climbs a little when a hand is above you
+    const lvl = G.mode === 'play' ? 0.03 : 0;
+    audio.setBuzz(manual ? 0 : lvl, 128 + G.p.v * 0.3 + G.p.dir * 13 + M.fear * 26);
+  }
+
+  /* =====================================================================
+   8. Drawing the moving things
+   ===================================================================== */
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const mixer = (a, b) => {
+    const A = hex(a),
+      B = hex(b);
+    return k => `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], k))).join()})`;
+  };
+  const skinBase = mixer(C.skin, '#EE5F4B'),
+    skinLight = mixer(C.skinL, '#FF9A7E'),
+    skinShade = mixer(C.skinD, '#B8323A'),
+    noseCol = mixer('#EE8F74', '#D93A3F');
+
+  function headPath(g, dx = 0, dy = 0) {
+    g.moveTo(dx, -140 + dy);
+    g.bezierCurveTo(58 + dx, -140 + dy, 97 + dx, -102 + dy, 103 + dx, -44 + dy);
+    g.bezierCurveTo(106 + dx, -14 + dy, 123 + dx, 20 + dy, 121 + dx, 62 + dy);
+    g.bezierCurveTo(118 + dx, 116 + dy, 68 + dx, 150 + dy, dx, 150 + dy);
+    g.bezierCurveTo(-68 + dx, 150 + dy, -118 + dx, 116 + dy, -121 + dx, 62 + dy);
+    g.bezierCurveTo(-123 + dx, 20 + dy, -106 + dx, -14 + dy, -103 + dx, -44 + dy);
+    g.bezierCurveTo(-97 + dx, -102 + dy, -58 + dx, -140 + dy, dx, -140 + dy);
+    g.closePath();
+  }
+
+  function drawHead(px, py) {
+    const g = ctx,
+      A = F.anger,
+      breath = Math.sin(vt * 1.9),
+      snore = Math.max(0, breath) * (1 - A * 0.8);
+    const base = skinBase(A),
+      light = skinLight(A),
+      shade = skinShade(A);
+    g.save();
+    g.translate(CX + F.sqx * F.sq * 9, CY + F.sqy * F.sq * 9 + breath * 1.2);
+    g.scale(1 + F.sq * 0.035, 1 - F.sq * 0.035 + breath * 0.006);
+    if (A > 0.85 && !calm) g.translate(Math.sin(vt * 47) * (A - 0.85) * 6, 0); // trembling with rage
+    g.lineCap = g.lineJoin = 'round';
+
+    // ears and side hair sit behind the head
+    for (const s of [-1, 1]) {
+      const wig = F.twitch * Math.sin(vt * 40) * 0.12;
+      g.save();
+      g.translate(s * 108, 2);
+      g.scale(s, 1);
+      g.rotate(0.12 + wig);
+      oval(g, 8, 6, 22, 31, 0.15);
+      fill(g, s > 0 ? shade : light);
+      oval(g, 9, 7, 19, 28, 0.15);
+      fill(g, s > 0 ? shade : base);
+      g.beginPath();
+      g.arc(9, 6, 12, -1.7, 1.5);
+      stroke(g, s > 0 ? skinShade(Math.min(1, A + 0.35)) : shade, 4.5);
+      g.restore();
+    }
+    // the head itself: light rim, base, shadow plane on the right
+    g.beginPath();
+    headPath(g);
+    fill(g, light);
+    g.save();
+    g.clip();
+    g.beginPath();
+    headPath(g, 4, 4);
+    fill(g, base);
+    g.beginPath();
+    g.rect(-160, -170, 320, 340);
+    headPath(g, -20, -9);
+    g.fillStyle = shade;
+    g.fill('evenodd');
+    // jowls and a double chin
+    g.beginPath();
+    g.arc(0, 78, 58, 0.42, Math.PI - 0.42);
+    stroke(g, shade, 5);
+    for (const s of [-1, 1]) {
+      circ(g, s * 76, 40 - F.smile * 7, 23 + F.smile * 4);
+      g.globalAlpha = 0.55;
+      fill(g, noseCol(A * 0.8));
+      g.globalAlpha = 1;
+    }
+    // stubble
+    g.fillStyle = shade;
+    for (let i = 0; i < 16; i++) {
+      const a = 0.35 + (i / 15) * (Math.PI - 0.7),
+        r = 92 + (i % 3) * 11;
+      circ(g, Math.cos(a) * r * 0.95, 28 + Math.sin(a) * r, 1.9);
+      g.fill();
+    }
+    // forehead creases deepen with the mood
+    for (let i = 0; i < 2; i++) {
+      const w = 34 + i * 8 - A * 4,
+        y = -84 + i * 15;
+      g.beginPath();
+      g.moveTo(-w, y + 4);
+      g.quadraticCurveTo(-w / 2, y - 5, 0, y + A * 5);
+      g.quadraticCurveTo(w / 2, y - 5, w, y + 4);
+      stroke(g, shade, 3.5 + A * 1.5);
+    }
+    g.restore();
+
+    // hair: the side tufts and the last three heroes on top
+    for (const s of [-1, 1]) {
+      g.save();
+      g.scale(s, 1);
+      g.beginPath();
+      g.moveTo(90, -84);
+      g.bezierCurveTo(112, -74, 122, -44, 112, -14);
+      g.bezierCurveTo(106, -20, 100, -26, 99, -38);
+      g.bezierCurveTo(98, -56, 96, -70, 90, -84);
+      fill(g, C.ink);
+      g.restore();
+    }
+    for (const [x, a, l] of [
+      [-9, -0.5, 30],
+      [2, 0.05, 36],
+      [12, 0.55, 28]
+    ]) {
+      const w = Math.sin(vt * 2.3 + x) * 0.06 + F.sq * 0.3;
+      g.save();
+      g.translate(x, -136);
+      g.rotate(a + w);
+      g.beginPath();
+      g.moveTo(0, 4);
+      g.bezierCurveTo(-3, -l * 0.5, 9, -l * 0.7, 3, -l);
+      stroke(g, C.ink, 4);
+      g.restore();
+    }
+
+    drawBites(g);
+    drawEyes(g, px, py, base, shade, A);
+    drawMouth(g, A, snore);
+
+    // nose
+    const nx = F.twitch * Math.sin(vt * 34) * 5,
+      no = noseCol(A);
+    oval(g, nx - 20, 25, 11, 9);
+    fill(g, no);
+    oval(g, nx + 20, 25, 11, 9);
+    fill(g, shade);
+    oval(g, nx, 14, 25, 23);
+    fill(g, shade);
+    oval(g, nx - 3, 12, 22.5, 21.5);
+    fill(g, no);
+    oval(g, nx - 10, 4, 7, 5, -0.6);
+    fill(g, light);
+
+    // moustache: flutters with every snore
+    g.save();
+    g.translate(nx * 0.6, 0);
+    const m = (o, col) => {
+      g.beginPath();
+      for (const s of [-1, 1]) {
+        const f = snore * 5 + Math.sin(vt * 21 + s) * snore * 1.5 - F.smile * 5;
+        g.moveTo(0, 33 + o);
+        g.bezierCurveTo(s * 18, 26 + o, s * 50, 30 + o, s * 66, 46 - f + o);
+        g.bezierCurveTo(s * 76, 57 - f + o, s * 88, 51 - f + o, s * 87, 37 - f * 1.5 + o);
+        g.bezierCurveTo(s * 101, 58 - f * 1.5 + o, s * 82, 82 - f + o, s * 52, 74 - f * 0.5 + o);
+        g.bezierCurveTo(s * 30, 68 + o, s * 14, 66 + o, 0, 54 + o);
+      }
+      fill(g, col);
+    };
+    m(0, C.ink);
+    g.save();
+    g.clip();
+    g.beginPath();
+    for (const s of [-1, 1]) {
+      g.moveTo(s * 14, 40);
+      g.quadraticCurveTo(s * 42, 36, s * 62, 52 - snore * 5);
+    }
+    stroke(g, C.mid, 4.5);
+    g.restore();
+    g.restore();
+
+    // the snot bubble of deep sleep; the first bite pops it
+    if (F.bubble > 0.05 && !F.smile && A < 0.1) {
+      const r = (5 + (breath * 0.5 + 0.5) * 15) * F.bubble;
+      circ(g, 26 + r * 0.7, 27 + r * 0.6, r);
+      g.globalAlpha = 0.85;
+      fill(g, C.mint);
+      g.globalAlpha = 1;
+      circ(g, 26 + r * 0.4, 27 + r * 0.25, r * 0.24);
+      fill(g, '#fff');
+    }
+    g.restore();
+  }
+
+  function drawEyes(g, px, py, base, shade, A) {
+    const eye = (s, open) => {
+      g.save();
+      g.translate(s * 45, -14);
+      const w = 25;
+      if (open < 0.06) {
+        const j = F.smile * 7; // closed: a droopy lid, or a happy arch after the slap
+        g.beginPath();
+        g.moveTo(-w + 4, 2 + j * 0.6);
+        g.quadraticCurveTo(0, 15 - j * 3.4, w - 4, 2 + j * 0.6);
+        stroke(g, C.ink, 5);
+        if (!F.smile || F.smile < 0.3)
+          for (const x of [-12, 0, 12]) seg(g, x, 9 - Math.abs(x) * 0.16, x * 1.25, 16 - Math.abs(x) * 0.16, 3, C.ink);
+      } else {
+        const ry = 21;
+        g.save();
+        oval(g, 0, 0, w, ry);
+        fill(g, '#FFF7E6');
+        g.clip();
+        const ex = px - (CX + s * 45),
+          ey = py - (CY - 14),
+          d = Math.hypot(ex, ey) || 1;
+        const ix = (ex / d) * 11,
+          iy = (ey / d) * 8 + 2;
+        if (A > 0.3) {
+          g.globalAlpha = clamp(A, 0, 0.8);
+          for (const a of [-0.5, 0.3, 2.8, 3.7]) {
+            line(g, Math.cos(a) * w, Math.sin(a) * ry, Math.cos(a) * 13, Math.sin(a) * 9);
+            stroke(g, C.red, 1.8);
+          }
+          g.globalAlpha = 1;
+        }
+        circ(g, ix, iy, 10.5);
+        fill(g, C.mid);
+        circ(g, ix, iy, 6);
+        fill(g, C.ink);
+        circ(g, ix - 3, iy - 4, 2.6);
+        fill(g, '#fff');
+        g.fillStyle = shade;
+        g.fillRect(-w - 2, -ry - 2, w * 2 + 4, (ry * 2 + 2) * (1 - open)); // heavy lid
+        g.restore();
+        const ly = -ry - 2 + (ry * 2 + 2) * (1 - open),
+          hx = w * Math.sqrt(Math.max(0, 1 - (ly / ry) ** 2));
+        seg(g, -hx, ly, hx, ly, 4.5, C.ink);
+      }
+      // bag under the eye
+      g.beginPath();
+      g.moveTo(-15, 25);
+      g.quadraticCurveTo(0, 32, 15, 25);
+      stroke(g, shade, 3.5);
+      // eyebrow
+      const tw = F.twitch * Math.sin(vt * 36 + s) * 4;
+      g.translate(0, -31 - open * 4 + A * 7 + tw - F.smile * 4);
+      g.scale(s, 1);
+      g.rotate(lerp(0.1, -0.0, A) + A * 0.42 * -1 + F.smile * 0.16);
+      g.beginPath();
+      g.moveTo(-26, 9);
+      g.bezierCurveTo(-24, -9, 8, -15, 32, 0);
+      g.bezierCurveTo(14, -1, -4, 10, -26, 9);
+      g.closePath();
+      fill(g, C.ink);
+      stroke(g, C.ink, 4);
+      g.restore();
+    };
+    eye(-1, F.eyeL);
+    eye(1, F.eyeR);
+  }
+
+  function drawMouth(g, A, snore) {
+    if (F.smile > 0.05) {
+      const k = F.smile;
+      g.beginPath();
+      g.moveTo(-32 * k - 6, 68);
+      g.quadraticCurveTo(0, 74, 32 * k + 6, 68);
+      g.quadraticCurveTo(0, 74 + 34 * k, -32 * k - 6, 68);
+      fill(g, '#7A1B2E');
+    } else if (A > 0.45) {
+      const w = 25 + A * 8;
+      rr(g, -w, 66, w * 2, 21, 7);
+      fill(g, '#7A1B2E');
+      rr(g, -w + 3, 68, w * 2 - 6, 16, 5);
+      fill(g, '#FFF7E6');
+      for (let x = -w + 11; x < w - 6; x += 9) seg(g, x, 69, x, 83, 1.8, C.skinD);
+      seg(g, -w + 4, 76, w - 4, 76, 1.8, C.skinD);
+    } else {
+      const o = 0.25 + snore * 0.75;
+      oval(g, 0, 74, 13 + o * 5, 6 + o * 13);
+      fill(g, '#7A1B2E');
+      oval(g, 0, 78 + o * 8, 9 + o * 2, 3 + o * 3);
+      fill(g, C.redL);
+    }
+  }
+
+  function drawBites(g) {
+    for (const b of F.bites) {
+      const r = 10.5 * b.k;
+      if (r <= 0) continue;
+      circ(g, b.x + 1.5, b.y + 1.5, r);
+      fill(g, C.redD);
+      circ(g, b.x, b.y, r);
+      fill(g, '#EC4A55');
+      circ(g, b.x - r * 0.3, b.y - r * 0.35, r * 0.34);
+      fill(g, '#FFB3A8');
+      circ(g, b.x + r * 0.15, b.y + r * 0.1, r * 0.17);
+      fill(g, C.redD);
+    }
+  }
+
+  /* --- blanket; "panelK" pulls it up to the moustache between runs */
+  const heave = () => Math.sin(vt * 1.9) * 3; // he breathes under it
+  /** Adds the blanket's outline to the path, its wavy upper edge at y. */
+  function blanketEdge(g, y, amp) {
+    g.moveTo(-140, V.B + 90);
+    g.lineTo(-128, y + 12);
+    g.bezierCurveTo(-68, y - amp, 60, y + amp, 180, y);
+    g.bezierCurveTo(290, y - amp, 440, y + amp, 552, y + 6);
+    g.lineTo(564, V.B + 90);
+    g.closePath();
+  }
+  function drawBlanket() {
+    const g = ctx,
+      sheet = lerp(500, 449, panelK) - heave(),
+      green = lerp(566, 480, panelK) - heave(),
+      R = 552,
+      B = V.B + 30;
+    const edge = (y, amp) => {
+      g.beginPath();
+      blanketEdge(g, y, amp);
+    };
+    // hands holding the sheet when they have nothing better to do
+    const fingers = () => {
+      for (const [a, s] of [
+        ['L', -1],
+        ['R', 1]
+      ]) {
+        const k = tuck[a];
+        if (k < 0.03) continue;
+        for (let i = 0; i < 4; i++) {
+          const x = CX + s * (92 + i * 15),
+            y = sheet + 22 - k * 24 + Math.abs(i - 1.5) * 2.5;
+          rr(g, x - 7.5, y, 16, 34, 8);
+          fill(g, C.skinD);
+          rr(g, x - 8, y, 14, 32, 7);
+          fill(g, C.skin);
+        }
+      }
+    };
+    edge(sheet, 9);
+    fill(g, C.sage);
+    g.save();
+    g.translate(0, 5);
+    edge(sheet, 9);
+    fill(g, C.mint);
+    g.restore();
+    g.strokeStyle = C.mintD;
+    g.lineWidth = 4;
+    g.lineCap = 'round';
+    for (const [x, l] of [
+      [34, 34],
+      [118, 26],
+      [236, 30],
+      [322, 38],
+      [430, 28],
+      [-60, 26]
+    ]) {
+      g.beginPath();
+      g.moveTo(x, green - 6);
+      g.quadraticCurveTo(x + 7, green - l * 0.5, x + 3, green - l);
+      g.stroke();
+    }
+    fingers();
+    edge(green, 8);
+    fill(g, C.ink);
+    g.save();
+    g.translate(0, 5);
+    edge(green, 8);
+    fill(g, C.deep);
+    g.clip();
+    g.fillStyle = C.deep2;
+    for (let x = -100; x < R; x += 84) {
+      g.beginPath();
+      g.moveTo(x, green - 20);
+      g.quadraticCurveTo(x + (x - 180) * 0.12, green + 80, x + (x - 180) * 0.2, B + 20);
+      g.lineTo(x + 34 + (x - 146) * 0.2, B + 20);
+      g.quadraticCurveTo(x + 34 + (x - 146) * 0.12, green + 80, x + 34, green - 20);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  /** From here to ctx.restore() the pulled-up blanket, with its edge at y, covers what is drawn: nothing lies under the panel's words. */
+  function tuckIn(y) {
+    const g = ctx;
+    g.save();
+    g.beginPath();
+    g.rect(V.L - OVER, V.T - OVER, V.R - V.L + OVER * 2, V.B - V.T + OVER + 90);
+    blanketEdge(g, lerp(V.B + OVER, y - heave(), panelK), 9);
+    g.clip('evenodd');
+  }
+
+  /* --- orbit, trail and drops */
+  function trackPath(g, a, b, off = 0) {
+    const n = Math.max(2, Math.ceil(Math.abs(b - a) / 7));
+    g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const p = TRACK.at(lerp(a, b, i / n));
+      g.lineTo(p.x + p.nx * off, p.y + p.ny * off);
+    }
+  }
+  function drawOrbit() {
+    const g = ctx;
+    g.lineCap = 'round';
+    // a pale lane under the dots keeps them readable where an arm hangs over the track
+    trackPath(g, 0, LEN);
+    g.globalAlpha = 0.5;
+    stroke(g, C.mint, 11);
+    g.globalAlpha = 0.42;
+    g.setLineDash([0.1, LEN / 79 - 0.1]); // 79 dots, so that the last one does not touch the first
+    stroke(g, C.ink, 3.6);
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+    // cartoon loop-the-loop behind the mosquito
+    const T = M.trail;
+    if (T.length < 3) return;
+    g.lineCap = 'butt';
+    for (let i = 1; i < T.length; i++) {
+      const age = (vt - T[i].t) / 0.62;
+      if (((T[i].t * 15) | 0) % 2) continue;
+      const at = q => {
+        const p = TRACK.at(q.s),
+          w = Math.sin(q.t * 13) * 7 * clamp((vt - q.t) * 6, 0, 1);
+        return [p.x + p.nx * w, p.y + p.ny * w];
+      };
+      g.globalAlpha = (1 - age) * 0.75;
+      line(g, ...at(T[i - 1]), ...at(T[i]));
+      stroke(g, C.ink, 3 * (1 - age * 0.5));
+    }
+    g.lineCap = 'round';
+    g.globalAlpha = 1;
+  }
+  function dropShape(g, x, y, r) {
+    g.beginPath();
+    g.moveTo(x, y - r * 1.75);
+    g.bezierCurveTo(x + r * 0.35, y - r * 0.9, x + r, y - r * 0.35, x + r, y + r * 0.15);
+    g.arc(x, y + r * 0.15, r, 0, Math.PI);
+    g.bezierCurveTo(x - r, y - r * 0.35, x - r * 0.35, y - r * 0.9, x, y - r * 1.75);
+    g.closePath();
+  }
+  /** 0..1: how far a drop has stepped off the track, so that it never hides how full a band is. */
+  function stepAside(d, t) {
+    let k = 0;
+    for (const h of G.haz)
+      for (const z of h.zones) {
+        const half = Math.abs(z.c1 - z.c0) / 2 + z.w1;
+        if (Math.abs(wrap(d.s - (z.c0 + z.c1) / 2)) > half + 18) continue;
+        k = Math.max(k, easeInOut(clamp((t - h.t0) / 0.16, 0, 1)) * (1 - clamp((t - z.b) / 0.2, 0, 1)));
+      }
+    return k;
+  }
+  function drawDrops(t) {
+    const g = ctx;
+    for (const d of G.drops) {
+      const p = TRACK.at(d.s),
+        out = p.x + p.nx * 29,
+        off = stepAside(d, t) * (out < V.L + 24 || out > V.R - 24 ? -29 : 29), // outwards, unless the screen ends there
+        v = dropValue(d),
+        age = G.t - d.born,
+        k = easeOut(clamp(age / 0.22, 0, 1)),
+        bob = Math.sin(vt * 5 + d.id) * 2;
+      const left = v === 3 ? d.t3 - G.t : v === 2 ? d.t2 - G.t : 9,
+        blink = left < 0.45 && Math.sin(vt * 40) > 0;
+      const one = (x, y, r) => {
+        dropShape(g, x, y, r + 3);
+        fill(g, '#FFF6E2');
+        dropShape(g, x + 0.8, y + 0.8, r);
+        fill(g, C.redD);
+        dropShape(g, x - 0.6, y - 0.6, r - 1.2);
+        fill(g, C.red);
+        oval(g, x - r * 0.38, y - r * 0.05, r * 0.2, r * 0.34, 0.3);
+        fill(g, '#FFB9B9');
+      };
+      // worth as many points as there are drops; the small ones dry up first
+      g.save();
+      g.translate(p.x + p.nx * off, p.y + p.ny * off + bob);
+      g.scale(k, k);
+      if (v === 3 && !blink) one(-14, -8, 6);
+      if (v === 3 || (v === 2 && !blink)) one(14, -6, 7);
+      if (v > 1 || d.die - G.t > 1.2 || Math.sin(vt * 26) > 0) one(0, 3, v === 1 ? 9 : 11.5);
+      g.restore();
+    }
+  }
+
+  /* --- hazards: a faint shadow, the limb itself, and above both a filling band on the track */
+  const rise = (h, z, t) => {
+    const u = clamp((t - h.t0) / (z.a - h.t0), 0, 1);
+    return u * u * 0.35 + u * 0.65;
+  };
+  function drawShadows(t) {
+    for (const h of G.haz) {
+      if (h.kind === 'el' && t < h.end) {
+        const z = h.zones[0],
+          p = TRACK.at(z.c0),
+          k = rise(h, z, t);
+        drawSprite('handShadow', p.x + 5, p.y + 7, armDir(p, h.side).rot, lerp(0.6, 1.02, k), lerp(0.05, 0.2, k), h.side > 0);
+      } else if (h.kind === 'terlik') {
+        for (const z of h.zones)
+          if (t < z.b) {
+            const p = TRACK.at(z.c0),
+              k = rise(h, z, t);
+            drawSprite('slipperShadow', slipX(p.x) + 5, p.y + 7, slipDir(p, h.side).rot, lerp(0.5, 0.96, k), lerp(0.04, 0.2, k), h.side < 0);
+          }
+      } else if (h.kind === 'gazete' && t < h.end) {
+        // a slim line tells which two bands belong together
+        const b = barPose(h, h.hit),
+          k = rise(h, h.zones[0], t),
+          w = lerp(7, 22, k * k);
+        ctx.save();
+        ctx.translate(b.x + 4, b.y + 6);
+        ctx.rotate(b.a);
+        ctx.globalAlpha = lerp(0.07, 0.14, k);
+        rr(ctx, 0, -w / 2, b.len, w, w / 2);
+        fill(ctx, C.ink);
+        ctx.restore();
+      }
+    }
+  }
+
+  /** The stretch of track from a to b as a closed shape, r thick on either side. */
+  function zonePath(g, a, b, r) {
+    const n = Math.max(2, Math.ceil(Math.abs(b - a) / 7));
+    g.beginPath();
+    for (let i = 0; i <= n * 2 + 1; i++) {
+      const back = i > n,
+        p = TRACK.at(lerp(a, b, (back ? n * 2 + 1 - i : i) / n)),
+        o = back ? -r : r;
+      g.lineTo(p.x + p.nx * o, p.y + p.ny * o);
+    }
+    g.closePath();
+  }
+  /* The one danger sign: yellow tape with an ink edge covers exactly what will kill. Ink floods it from both
+     ends (a sweep: from where it starts), and the moment no yellow is left, the blow lands. marks draws the glyph. */
+  function band(a, b, k, left, marks, oneWay) {
+    const g = ctx,
+      r = 14 + 4 * clamp(1 - left / 0.12, 0, 1); // swells for the last instant
+    g.lineJoin = 'round';
+    zonePath(g, a, b, r);
+    stroke(g, left < 0.12 ? C.warn : C.cream, left < 0.12 ? 15 : 10);
+    stroke(g, C.ink, 5);
+    fill(g, C.warn);
+    marks(g, C.ink);
+    if (k <= 0) return;
+    const m = (a + b) / 2;
+    for (const [x, y] of oneWay ? [[a, b]] : [[a, m], [b, m]]) {
+      zonePath(g, x, lerp(x, y, k) + Math.sign(y - x) * 0.4, r + 1);
+      fill(g, C.ink);
+      if (!oneWay) continue;
+      g.save();
+      g.clip();
+      marks(g, C.warn);
+      g.restore();
+    }
+  }
+  function drawBands(t) {
+    const all = []; // [hazard, zone, from, to]
+    for (const h of G.haz)
+      for (const z of h.zones) {
+        if (h.kind === 'supur') {
+          const q = clamp((t - z.a) / (z.b - z.a), 0, 1);
+          if (q < 1) all.push([h, z, lerp(z.c0, z.c1, q) + h.sd * (t < z.a ? -z.w0 : 12), z.c1 + h.sd * z.w0]); // once it moves, the hand itself is the sign
+        } else if (t < z.a) all.push([h, z, z.c0 - z.w1, z.c0 + z.w1]);
+        if (h.kind === 'ilac') break; // once it sprays, the cloud is the sign
+      }
+    all.sort((a, b) => b[1].a - a[1].a); // the next to land is on top: "plenty of time" must never cover "now"
+    for (const [h, z, from, to] of all) {
+      const k = rise(h, z, t);
+      if (h.kind === 'supur') {
+        // floods in the direction of the sweep, and so do the chevrons
+        const chevrons = (g, col) => {
+          for (let i = 0; i < 7; i++) {
+            const s = z.c0 + h.sd * (((i + vt * 1.6) % 7) * 42 - 29);
+            if ((s - from) * h.sd < 9 || (to - s) * h.sd < 9) continue;
+            const p = TRACK.at(s),
+              n = TRACK.at(s + h.sd * 3),
+              dx = n.x - p.x,
+              dy = n.y - p.y,
+              l = Math.hypot(dx, dy),
+              ex = (dx / l) * 4.5,
+              ey = (dy / l) * 4.5;
+            line(g, p.x - ex - ey * 1.6, p.y - ey + ex * 1.6, p.x + ex, p.y + ey, p.x - ex + ey * 1.6, p.y - ey - ex * 1.6);
+            stroke(g, col, 4.6);
+          }
+        };
+        band(from, to, k, t < z.a ? z.a - t : 9, chevrons, true);
+      } else band(from, to, k, z.a - t, (g, col) => bang(g, z.c0, Math.min(1, (z.w1 * (1 - k)) / 13), col)); // the mark is squeezed as the ink closes in
+    }
+    // a blow that waits under a more urgent band still shows its mark there
+    all.forEach(([h, z], i) => {
+      if (h.kind === 'supur' || !all.slice(i + 1).some(([, , a, b]) => far(z.c0, (a + b) / 2) < Math.abs(b - a) / 2)) return;
+      bang(ctx, z.c0, 1, C.ink, 7);
+      bang(ctx, z.c0, 1, C.warn);
+    });
+  }
+  /** The exclamation mark at s, at q of its size, with a rim if asked for. */
+  function bang(g, s, q, col, rim) {
+    const p = TRACK.at(s);
+    poly(g, p.x - 3.4 * q, p.y - 10 * q, p.x + 3.4 * q, p.y - 10 * q, p.x + 1.6 * q, p.y + 2.4 * q, p.x - 1.6 * q, p.y + 2.4 * q);
+    fill(g, col);
+    if (rim) stroke(g, col, rim);
+    circ(g, p.x, p.y + 7.6 * q, 2.9 * q);
+    fill(g, col);
+    if (rim) stroke(g, col, rim);
+  }
+
+  /** Which way the wrist points for a target: outwards, but nearly level at the top, below the window. */
+  function armDir(p, side) {
+    return heading(side * Math.max(side * p.nx + 0.8 * Math.abs(p.ny), 0.4), p.ny * (p.ny > 0 ? 0.72 : 0.42));
+  }
+  /** The slipper is long: it comes in at a slant and a little inwards, so a phone shows it even at the edge. */
+  function slipDir(p, side) {
+    return heading(side * 0.72, clamp(0.66 + 1.35 * Math.min(0, p.ny), -0.5, 0.66));
+  }
+  const slipX = x => clamp(x, V.L + 50, V.R - 50);
+  /** The can: roughly along the normal, but steep enough for a phone to show most of it. */
+  const canDir = p => heading(p.nx * 0.8, p.ny);
+  function heading(x, y) {
+    const l = Math.hypot(x, y);
+    return { x: x / l, y: y / l, rot: Math.atan2(y, x) - Math.PI / 2 };
+  }
+  /* Which side of the bed a limb is drawn from. A sweep comes from the side it spends most of its way on. */
+  function sideOf(h) {
+    const x = TRACK.at(h.anchor).x - CX;
+    return h.kind === 'supur' && Math.abs(x) > 20 ? Math.sign(x) : h.side;
+  }
+  /** The rolled newspaper: the grip stays outside the orbit, on the line it will hit. Raised, it points at you and
+      looks short; coming down it stretches over the whole chord. "k" is how much of its length you see. */
+  function barPose(h, t) {
+    let a = TRACK.at(h.zones[0].c0),
+      b = TRACK.at(h.zones[1].c0);
+    if (a.y < 236) [a, b] = [b, a]; // never held from above: the window is there
+    const l = Math.hypot(b.x - a.x, b.y - a.y),
+      ux = (b.x - a.x) / l,
+      uy = (b.y - a.y) / l,
+      u = clamp((t - h.t0) / (h.hit - h.t0), 0, 1),
+      left = h.hit - t;
+    let k = 1,
+      out = 0;
+    if (left > 0) {
+      k = lerp(0.3, 0.2, easeInOut(clamp((u - 0.55) / 0.35, 0, 1)));
+      if (left < 0.09) k = lerp(1, k, (left / 0.09) ** 1.6);
+      out = (1 - easeOut(clamp(u / 0.35, 0, 1))) * 240;
+    } else if (t > h.end + 0.1) {
+      const r = clamp((t - h.end - 0.1) / 0.4, 0, 1);
+      k = lerp(1, 0.25, easeOut(clamp(r * 1.8, 0, 1)));
+      out = r * r * 300;
+    }
+    return { x: a.x - ux * (54 + out), y: a.y - uy * (54 + out), a: Math.atan2(uy, ux), len: l + 54 + 24, k, ux, uy };
+  }
+
+  /** Where a limb is at time t. Lands exactly at the hit time. */
+  function limbPose(h, t) {
+    const u = clamp((t - h.t0) / (h.hit - h.t0), 0, 1),
+      slam = 0.075;
+    let c = h.zones[0].c0,
+      D,
+      sc = 1;
+    const enter = 1 - easeOut(clamp(u / 0.38, 0, 1));
+    const hover = lerp(82, 112, easeInOut(clamp((u - 0.62) / 0.3, 0, 1))); // pulls back before it strikes
+    if (t < h.hit) {
+      const left = h.hit - t,
+        k = left < slam ? (left / slam) ** 1.5 : 1;
+      D = hover * k;
+      sc = 1 + 0.2 * k * (0.6 + 0.4 * u);
+    } else if (t < h.end) {
+      D = 0;
+      if (h.kind === 'supur') {
+        const z = h.zones[0];
+        c = lerp(z.c0, z.c1, (t - z.a) / (z.b - z.a));
+      }
+      if (h.kind === 'terlik') {
+        for (let i = 0; i < 2; i++) {
+          const a = h.zones[i],
+            b = h.zones[i + 1];
+          if (t >= a.b && t < b.a) {
+            const k = (t - a.b) / (b.a - a.b);
+            c = lerp(a.c0, b.c0, easeInOut(k));
+            D = Math.sin(k * Math.PI) * 34;
+            sc = 1 + D * 0.004;
+          } else if (t >= b.a) c = b.c0;
+        }
+      }
+    } else {
+      c = h.zones[h.zones.length - 1].c1;
+      D = 0;
+    }
+    const p = TRACK.at(c),
+      side = sideOf(h),
+      d = h.kind === 'terlik' ? slipDir(p, side) : armDir(p, side),
+      lift = heading(d.x, d.y * (d.y < 0 ? 0.3 : 1)), // draws back sideways, never up in front of the score
+      leave = clamp((t - h.end - 0.12) / 0.5, 0, 1),
+      away = Math.max(enter, easeInOut(leave));
+    let x = p.x + lift.x * D,
+      y = p.y + lift.y * D;
+    if (h.kind === 'terlik') x = slipX(x);
+    if (away > 0) {
+      // swings in from the bed side, round the outside of the face
+      const hx = CX + side * 262,
+        hy = 690,
+        cx = x + lift.x * 170 + side * 40,
+        cy = y + lift.y * 120 + 30,
+        k = away;
+      const a = (1 - k) * (1 - k),
+        b = 2 * k * (1 - k),
+        e = k * k;
+      x = a * x + b * cx + e * hx;
+      y = a * y + b * cy + e * hy;
+      sc += 0.12 * Math.sin(k * Math.PI);
+    }
+    if (t < h.hit && u > 0.35) x += Math.sin(t * 55) * 1.3 * u;
+    return { x, y, dx: d.x, dy: d.y, rot: d.rot, sc, side };
+  }
+
+  /* Rubber-hose arm in a striped pyjama sleeve, from below the screen to the wrist. */
+  function drawArm(side, wx, wy, dx, dy, yenge) {
+    const g = ctx,
+      low = clamp((wy - 440) / 150, 0, 1),
+      f = 1 - low * 0.72; // f: how much of a loop there is room for
+    const sx = CX + side * ((yenge ? 250 : 175) + low * 40),
+      sy = V.B + 60,
+      reach = side * (wx - CX), // how far out on its own side the wrist is
+      bow = Math.max(reach + side * dx * 130 * f + 40 * f, lerp(330, 230, clamp((reach - 40) / 80, 0, 1)) * clamp((400 - wy) / 120, 0, 1)); // high up the arm goes round the orbit, not across
+    const path = (ox, oy) => {
+      g.beginPath();
+      g.moveTo(sx + ox, sy + oy);
+      g.bezierCurveTo(
+        sx + side * 130 * f + ox,
+        sy - 190 * f + oy,
+        CX + side * bow + ox,
+        wy + (dy < 0 ? dy * 30 : dy * 130) * f + 50 * f + oy,
+        wx + dx * 16 + ox,
+        wy + dy * 16 + oy
+      );
+    };
+    g.lineCap = 'butt';
+    g.lineJoin = 'round';
+    path(0, 0);
+    stroke(g, C.ink, 50);
+    path(-2, -2);
+    stroke(g, yenge ? C.redD : C.deep2, 44); // both sleeves stay darker than the drops
+    g.setLineDash([8, 17]);
+    path(-2, -2);
+    stroke(g, yenge ? '#BF2A44' : C.mid, 44);
+    g.setLineDash([]);
+    path(-15, -10);
+    g.globalAlpha = 0.28;
+    stroke(g, C.mint, 5);
+    g.globalAlpha = 1;
+    // cuff
+    g.lineCap = 'round';
+    line(g, wx + dx * 20 - dy * 19, wy + dy * 20 + dx * 19, wx + dx * 20 + dy * 19, wy + dy * 20 - dx * 19);
+    stroke(g, yenge ? C.moonD : C.mintD, 17);
+    line(g, wx + dx * 19 - dy * 18 - 1.5, wy + dy * 19 + dx * 18 - 1.5, wx + dx * 19 + dy * 18 - 1.5, wy + dy * 19 - dx * 18 - 1.5);
+    stroke(g, yenge ? C.moon : C.mint, 12);
+  }
+
+  /** Arms, and hands that hover or leave, are drawn below the orbit; a hand that strikes goes above it.
+      "hot" picks one of the two passes; without it everything is drawn at once. */
+  const strikes = (h, t) => h.kind !== 'ilac' && t > h.hit - 0.05 && t < h.end + 0.1;
+  function drawLimbs(t, hot) {
+    for (const h of G.haz) {
+      const arm = hot !== true,
+        hand = hot === undefined || strikes(h, t) === hot;
+      if (h.kind === 'gazete') {
+        drawNewspaper(h, t, arm, hand);
+        continue;
+      }
+      if (h.kind === 'ilac') {
+        if (arm) drawCan(h, t);
+        continue;
+      }
+      const p = limbPose(h, t),
+        y = h.arm === 'Y',
+        reach = h.kind === 'terlik' ? 88 : 48;
+      if (arm) drawArm(p.side, p.x + p.dx * reach * p.sc, p.y + p.dy * reach * p.sc, p.dx, p.dy, y);
+      if (!hand) continue;
+      drawSprite(h.kind === 'terlik' ? 'slipper' : y ? 'yenge' : 'hand', p.x, p.y, p.rot, p.sc, 1, h.kind === 'terlik' ? p.side < 0 : p.side > 0);
+      if (h.kind === 'supur' && t > h.hit && t < h.end && !calm) {
+        // speed lines
+        const z = h.zones[0],
+          c = lerp(z.c0, z.c1, (t - z.a) / (z.b - z.a)),
+          g = ctx;
+        g.lineCap = 'round';
+        for (const o of [-26, 0, 26]) {
+          trackPath(g, c - h.sd * 48, c - h.sd * (88 + Math.abs(o)), o);
+          g.globalAlpha = 0.5;
+          stroke(g, C.ink, 4);
+        }
+        g.globalAlpha = 1;
+      }
+    }
+  }
+  function drawNewspaper(h, t, arm, hand) {
+    const g = ctx,
+      b = barPose(h, t),
+      side = Math.sign(b.x - CX) || 1;
+    if (arm) drawArm(side, b.x - b.ux * 14, b.y - b.uy * 14, -b.ux * 0.7 + side * 0.3, Math.max(-b.uy * 0.7, 0.1), false);
+    if (!hand) return;
+    g.save();
+    g.translate(b.x, b.y);
+    g.rotate(b.a);
+    const H = 17, // half the width at the grip; the raised end is nearer to you, so it is wider
+      E = H * lerp(1.55, 1, b.k),
+      len = b.len * b.k,
+      up = Math.cos(b.a) > 0 ? 1 : -1, // keep the shaded side down whichever way it points
+      roll = (x, y, w, h) => {
+        const p = q => lerp(H, E, clamp(q / b.len, 0, 1)) / H;
+        poly(g, x * b.k, y * p(x), (x + w) * b.k, y * p(x + w), (x + w) * b.k, (y + h) * p(x + w), x * b.k, (y + h) * p(x));
+        g.fill();
+      };
+    poly(g, -8, -H, len, -E, len, E, -8, H);
+    fill(g, C.mintDD);
+    g.save();
+    g.clip();
+    poly(g, -8, -H - 7 * up, len, -E - 7 * up, len, E - 7 * up, -8, H - 7 * up);
+    fill(g, '#F7F6E6');
+    g.fillStyle = C.ink;
+    g.globalAlpha = 0.75;
+    roll(56, -9, 74, 7);
+    g.globalAlpha = 0.3;
+    for (let x = 44; x < b.len - 20; x += 46) {
+      roll(x, 3, 34, 2.5);
+      roll(x, 8, 28, 2.5);
+      if (x > 130) {
+        roll(x, -9, 34, 2.5);
+        roll(x, -4, 30, 2.5);
+      }
+    }
+    g.globalAlpha = 1;
+    g.restore();
+    // the end of the roll turns towards you as it goes up
+    const rx = lerp(E * 0.8, 6, b.k);
+    oval(g, len, 0, rx, E);
+    fill(g, '#F7F6E6');
+    stroke(g, C.mintDD, 2.4);
+    for (const q of [0.68, 0.36]) {
+      oval(g, len, 0, rx * q, E * q);
+      stroke(g, C.mid, 2.2);
+    }
+    rr(g, -8, -21, 36, 42, 15);
+    fill(g, C.skinD);
+    rr(g, -9, -22, 34, 39, 14);
+    fill(g, C.skin);
+    for (const y of [-11, 0, 10]) seg(g, 10, y, 24, y, 2.4, C.skinD);
+    g.restore();
+  }
+  function drawCan(h, t) {
+    const p = TRACK.at(h.anchor),
+      u = clamp((t - h.t0) / (h.hit - h.t0), 0, 1),
+      leave = clamp((t - h.end) / 0.45, 0, 1),
+      away = Math.max(1 - easeOut(clamp(u / 0.35, 0, 1)), leave * leave);
+    const spray = t > h.hit && t < h.end,
+      j = spray ? Math.sin(vt * 70) * 1.5 : u > 0.4 ? Math.sin(vt * 32) * 5 * (u < 0.85 ? 1 : 0) : 0;
+    const n = canDir(p),
+      D = 84 + away * 220,
+      x = p.x + n.x * D + j,
+      y = p.y + n.y * D + j;
+    drawArm(h.side, x + n.x * 58, y + n.y * 58, n.x, n.y, false);
+    drawSprite('can', x, y, n.rot, 0.92, 1);
+  }
+  /* The cloud is drawn above the mosquito's track; its edge is a bit wider than what kills. During play it is
+     drawn once more, as a thin veil over the bands: a later hand announced in there must not hide the poison. */
+  function drawClouds(t, veil = 1) {
+    const g = ctx;
+    for (const h of G.haz) {
+      if (h.kind !== 'ilac' || t < h.hit) continue;
+      const age = t - h.hit,
+        gone = clamp((t - h.end) / 0.4, 0, 1),
+        k = easeOut(clamp(age / 0.35, 0, 1)) * (1 - gone),
+        p = TRACK.at(h.anchor),
+        n = canDir(p);
+      if (k <= 0) continue;
+      g.globalAlpha = (1 - gone) * veil;
+      // jet from the nozzle, then one flat cloud: dark underside, body, one lit shoulder
+      if (t < h.end) {
+        poly(
+          g,
+          p.x + n.x * 36 - n.y * 3,
+          p.y + n.y * 36 + n.x * 3,
+          p.x + n.x * 36 + n.y * 3,
+          p.y + n.y * 36 - n.x * 3,
+          p.x + n.y * 36 * k,
+          p.y - n.x * 36 * k,
+          p.x - n.y * 36 * k,
+          p.y + n.x * 36 * k
+        );
+        fill(g, '#DEE8A6');
+      }
+      const puff = (dx, dy, grow, col) => {
+        g.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const s = h.anchor + (i - 3.5) * 9.4 * k,
+            q = TRACK.at(s),
+            o = [2, -10, 9, -4, 12, -8, 6, -3][i] * k,
+            r = Math.max(0, ([15, 20, 23, 25, 25, 22, 20, 15][i] + Math.sin(vt * 2.6 + i * 1.9) * 2) * k + grow);
+          const x = q.x + q.nx * o + dx,
+            y = q.y + q.ny * o + dy;
+          g.moveTo(x + r, y);
+          g.arc(x, y, r, 0, TAU);
+        }
+        fill(g, col);
+      };
+      puff(3, 5, 0, '#A8B85C');
+      puff(0, 0, 0, '#CFDB86');
+      puff(-5, -6, -8, '#E2EBB0');
+      for (let i = 0; i < 5; i++) {
+        const m = (vt * 0.55 + i * 0.37) % 1,
+          q = TRACK.at(h.anchor + Math.sin(i * 2.4) * 34),
+          o = (i % 2 ? 1 : -1) * (16 + m * 34);
+        circ(g, q.x + q.nx * o, q.y + q.ny * o - m * 10, 5 * (1 - m) * k);
+        fill(g, '#CFDB86');
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
+  /* --- the hero. Drawn twice: first a fat pale outline (a sticker edge that reads on
+       every background), then the real colours. Faces right, feet down. */
+  function mosquitoShapes(g, o, beat) {
+    const e = o ? 6 : 0,
+      S = (col, w) => stroke(g, o || col, w + e),
+      Fi = col => {
+        fill(g, o || col);
+        if (o) stroke(g, o, e);
+      };
+    g.lineCap = g.lineJoin = 'round';
+    const full = M.full,
+      dang = Math.sin(vt * 9) * 2.5;
+    for (const [x, a, b] of [
+      [-5, -13, 21],
+      [1, -3, 24],
+      [6, 9, 21]
+    ]) {
+      line(g, x, 4, x + a * 0.55 - 2, 13, x + a * 0.5 + dang * 0.6, b);
+      S(C.ink, 2.2);
+    }
+    // striped belly; it fills up with what you drank
+    g.save();
+    g.rotate(-0.32);
+    oval(g, -17, -1, 15 + full * 4, 7.5 + full * 4.5);
+    Fi(C.deep);
+    if (!o) {
+      g.save();
+      g.clip();
+      g.fillStyle = C.red;
+      g.fillRect(-40, -14, 20 + full * 20, 30);
+      g.fillStyle = C.ink;
+      for (const x of [-30, -21, -12]) g.fillRect(x, -14, 4, 30);
+      oval(g, -18, -6, 13, 3.5);
+      g.globalAlpha = 0.35;
+      fill(g, '#fff');
+      g.globalAlpha = 1;
+      g.restore();
+    }
+    g.restore();
+    for (const [r, l] of [
+      [-0.5, 25],
+      [0.25, 22]
+    ]) {
+      g.save();
+      g.translate(-2, -6);
+      g.rotate(r - 0.55 + beat * 0.55);
+      oval(g, -3, -l * 0.56, 7.5, l * 0.62, -0.12);
+      Fi('#fff');
+      if (!o) {
+        stroke(g, C.mid, 1.6);
+        line(g, -3, -3, -4, -l * 0.9);
+        stroke(g, C.sage, 1.6);
+      }
+      g.restore();
+    }
+    circ(g, 0, 0, 9);
+    Fi(C.deep);
+    if (!o) {
+      oval(g, -2, -4, 4.5, 2.6, -0.4);
+      fill(g, C.mid);
+    }
+    // proboscis, red for a while after a sip
+    line(g, 20, 1, 35, 8);
+    S(C.ink, 3);
+    if (!o && M.red > 0.1) {
+      line(g, 28, 4.7, 35, 8);
+      g.globalAlpha = clamp(M.red * 1.5, 0, 1);
+      stroke(g, C.red, 3.2);
+      g.globalAlpha = 1;
+    }
+    for (const a of [0, 7]) {
+      g.beginPath();
+      g.moveTo(12 + a * 0.7, -12);
+      g.quadraticCurveTo(15 + a, -20, 21 + a, -20 + a * 0.3);
+      S(C.ink, 2);
+    }
+    circ(g, 13, -3, 10.5);
+    Fi(C.deep);
+  }
+  function drawMosquito(p, alpha = 1, limp = false) {
+    const g = ctx,
+      q = TRACK.at(p),
+      bob = limp ? 0 : Math.sin(vt * 11) * 2.5,
+      beat = limp ? 0.4 : Math.sin(vt * 95);
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(q.x + q.nx * bob, q.y + q.ny * bob);
+    g.rotate(M.tilt * Math.sign(M.face || 1));
+    // the turn is a quick flip that never gets thinner than two thirds
+    g.scale(lerp(0.68, 1, Math.min(1, Math.abs(M.face))) * Math.sign(M.face || 1) * (1 + M.sq * 0.4) * 1.12, (1 - M.sq * 0.5) * 1.12);
+    mosquitoShapes(g, '#FFF6E2', beat);
+    mosquitoShapes(g, null, beat);
+    // face: eyes are almost the whole head
+    const fear = M.fear,
+      r = 6.4 + fear * 1.4,
+      blink = Math.sin(vt * 1.7) > 0.985 ? 0.15 : 1,
+      lx = fear ? 0 : 1.8,
+      grin = M.grin > 0 && fear < 0.5;
+    for (const [x, y, k] of [
+      [9.5, -7, 0.9],
+      [18, -6.5, 1]
+    ]) {
+      oval(g, x, y, r * k, r * k * blink * (grin ? 0.72 : 1));
+      fill(g, '#fff');
+      stroke(g, C.ink, 1.3);
+      circ(g, x + lx, y + 0.6, (3 - fear * 1.1) * blink);
+      fill(g, C.ink);
+      circ(g, x + lx - 1, y - 0.8, 1);
+      fill(g, '#fff');
+    }
+    if (grin) {
+      g.beginPath();
+      g.arc(13, 1.5, 4.5, 0.2, Math.PI - 0.5);
+      stroke(g, C.mint, 1.8);
+    } else if (fear > 0.4) {
+      oval(g, 12.5, 3.4, 2.2, 2.8);
+      fill(g, C.mint);
+    }
+    g.restore();
+  }
+  function drawSplat(ride) {
+    const d = G.death,
+      g = ctx,
+      p = TRACK.at(d.s),
+      kind = d.h.kind;
+    if (G.modeT < 0.13) return;
+    const spot = TRACK.at(kind === 'supur' ? d.s : d.z.c0),
+      rot = (kind === 'terlik' ? slipDir : armDir)(spot, sideOf(d.h)).rot;
+    if (kind === 'ilac') {
+      g.save();
+      g.translate(0, easeOut(clamp(G.modeT / 0.5, 0, 1)) * 6);
+      drawFlat(p.x, p.y, 1);
+      g.restore();
+      return;
+    }
+    tuckIn(480 - ride); // the print ends at the green edge, above the words; only the blot lies on it
+    if (kind === 'terlik') drawSprite('slipperPrint', slipX(spot.x), spot.y, rot, 1, 0.5, d.h.side < 0);
+    else if (kind === 'gazete') {
+      const b = barPose(d.h, d.h.hit);
+      g.save();
+      g.translate(b.x, b.y);
+      g.rotate(b.a);
+      g.globalAlpha = 0.42;
+      g.fillStyle = C.red;
+      for (let x = 30; x < b.len - 30; x += 42) {
+        if (b.y + b.uy * (x + 32) + ride < 128) break; // not on the window
+        g.fillRect(x, -12, 32, 5);
+        g.fillRect(x, -2, 26, 5);
+        g.fillRect(x, 8, 32, 5);
+      }
+      g.restore();
+    } else drawSprite('handPrint', spot.x, spot.y, rot, 1, 0.42, sideOf(d.h) > 0);
+    g.restore();
+    // the blot
+    g.beginPath();
+    for (let i = 0; i <= 22; i++) {
+      const a = (i / 22) * TAU,
+        r = i % 2 ? 15 : 24 + ((i * 13) % 7) * 1.8;
+      g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+    }
+    g.closePath();
+    g.lineJoin = 'round';
+    stroke(g, C.red, 7);
+    fill(g, C.red);
+    for (const [x, y, r] of [
+      [36, -14, 4],
+      [-33, 18, 5],
+      [22, 32, 3.5],
+      [-27, -27, 3]
+    ]) {
+      circ(g, p.x + x, p.y + y, r);
+      fill(g, C.red);
+    }
+    drawFlat(p.x, p.y, 1);
+  }
+  /** The mosquito, now a sticker. */
+  function drawFlat(x, y, sc, pale) {
+    const g = ctx,
+      ink = pale ? C.mid : C.ink;
+    g.save();
+    g.translate(x, y);
+    g.scale(sc, sc);
+    g.lineCap = 'round';
+    if (pale) {
+      for (const s of [-1, 1]) {
+        oval(g, 17 * s, -5, 16, 7, -0.35 * s);
+        stroke(g, C.mintD, 7);
+      }
+      oval(g, 0, 4, 11, 20);
+      stroke(g, C.mintD, 7);
+    }
+    for (const s of [-1, 1]) {
+      g.save();
+      g.scale(s, 1);
+      oval(g, 17, -5, 16, 7, -0.35);
+      fill(g, '#fff');
+      stroke(g, ink, 1.8);
+      for (const [a, b] of [
+        [14, 12],
+        [10, 19],
+        [18, 5]
+      ]) {
+        line(g, 4, 4, a, b - 2, a + 5, b + 3);
+        stroke(g, ink, 2);
+      }
+      g.restore();
+    }
+    oval(g, 0, 11, 7, 12);
+    fill(g, pale ? '#fff' : C.deep);
+    if (pale) stroke(g, ink, 1.8);
+    circ(g, 0, -4, 10.5);
+    fill(g, pale ? '#fff' : C.deep);
+    if (pale) stroke(g, ink, 1.8);
+    line(g, 0, 2, 3, 10, -1, 15);
+    stroke(g, ink, 2.8);
+    for (const s of [-4.8, 4.8]) {
+      circ(g, s, -6, 5);
+      fill(g, '#fff');
+      if (pale) {
+        g.beginPath();
+        g.arc(s, -5, 2.6, Math.PI, 0);
+        stroke(g, ink, 1.8);
+      } else {
+        line(g, s - 2.2, -8.2, s + 2.2, -3.8);
+        stroke(g, ink, 1.8);
+        line(g, s + 2.2, -8.2, s - 2.2, -3.8);
+        stroke(g, ink, 1.8);
+      }
+    }
+    g.restore();
+  }
+  function drawGhost() {
+    if (!ghost || G.mode !== 'dead') return;
+    const k = clamp(ghost.t / 2.6, 0, 1);
+    if (k >= 1) return;
+    const y = lerp(ghost.y, Math.max(Math.min(152, ghost.y), ghost.y - 170), easeOut(k)),
+      x = ghost.x + (ghost.x < CX ? -1 : 1) * k * 26 + Math.sin(ghost.t * 4) * 9;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - k) * 2.2) * 0.92;
+    drawFlat(x, y, 1, true);
+    oval(ctx, x, y - 22, 12, 4);
+    stroke(ctx, C.wall, 3.2);
+    ctx.restore();
+  }
+
+  /** Feathers lie on the pillow, below the track; everything else flies above it. */
+  function drawFeathers() {
+    const g = ctx;
+    for (const f of fx) {
+      if (f.k !== 'feather') continue;
+      g.save();
+      g.translate(f.x, f.y);
+      g.rotate(f.rot + Math.sin(f.t * 5) * 0.6);
+      g.globalAlpha = Math.min(1, (1 - f.t / f.life) * 3);
+      oval(g, 0, 0, f.r, f.r * 0.36);
+      fill(g, '#fff');
+      stroke(g, C.sage, 1.3);
+      g.restore();
+    }
+  }
+  function drawFx() {
+    const g = ctx;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const f of fx) {
+      const k = f.t / f.life;
+      if (f.k === 'dot') {
+        circ(g, f.x, f.y, f.r * (1 - k * k));
+        fill(g, f.col);
+      } else if (f.k === 'ray') {
+        const a = f.r + easeOut(k) * 16,
+          c = Math.cos(f.a),
+          s = Math.sin(f.a);
+        line(g, f.x + c * a, f.y + s * a, f.x + c * (a + f.len * (1 - k)), f.y + s * (a + f.len * (1 - k)));
+        stroke(g, f.col, 4 * (1 - k * 0.5));
+      } else if (f.k === 'bit') {
+        g.save();
+        g.translate(f.x, f.y);
+        g.rotate(f.rot);
+        g.scale(1, Math.cos(f.t * 9));
+        g.fillStyle = f.col;
+        g.fillRect(-f.r, -f.r * 0.6, f.r * 2, f.r * 1.2);
+        g.restore();
+      }
+    }
+    for (const f of fx)
+      if (f.k === 'text') {
+        const k = f.t / f.life,
+          s = k < 0.16 ? easeOut(k / 0.16) * 1.15 : lerp(1.15, 1, clamp((k - 0.16) / 0.12, 0, 1));
+        g.save();
+        g.translate(f.x, f.y);
+        g.scale(s, s);
+        g.globalAlpha = Math.min(1, (1 - k) * 4);
+        textAt(g, f.str, 0, 0, f.size, f.col);
+        g.restore();
+      }
+  }
+  const FONT = '"Grandstander","Baloo 2","Trebuchet MS",system-ui,sans-serif';
+  function textAt(g, str, x, y, size, col, rim = '#FFF6E2') {
+    g.font = `800 ${Math.max(size, 13.5 / V.k)}px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    if (rim) {
+      g.strokeStyle = rim;
+      g.lineWidth = 7;
+      g.strokeText(str, x, y);
+    }
+    g.fillStyle = col;
+    g.fillText(str, x, y);
+  }
+
+  /* Sleep talk: Z's while asleep, a grumble in a bubble while not. The bubble hangs above every limb,
+     on the forehead, where it stays clear of the track. */
+  function drawBubble() {
+    if (F.sayT <= 0) return;
+    const g = ctx,
+      k = easeOut(clamp((1.7 - F.sayT) / 0.16, 0, 1)) * clamp(F.sayT / 0.15, 0, 1);
+    g.save();
+    g.translate(180, 252);
+    g.scale(k, k);
+    const size = Math.max(20, 13.5 / V.k);
+    g.font = `800 ${size}px ${FONT}`;
+    const w = g.measureText(F.say).width + 30;
+    rr(g, -w / 2 - 3, -22, w + 6, 44, 18);
+    fill(g, C.cream);
+    rr(g, -w / 2, -19, w, 38, 15);
+    fill(g, C.ink);
+    poly(g, -9, 17, 9, 17, 3, 29);
+    fill(g, C.ink);
+    textAt(g, F.say, 0, 2, size, C.mint, null);
+    g.restore();
+  }
+  function drawSnore() {
+    const g = ctx;
+    if (F.sayT <= 0 && (G.mode !== 'play' || G.score < 10) && !(G.mode === 'dead' && G.modeT < 0.7) && G.mode !== 'paused') {
+      for (let i = 0; i < 3; i++) {
+        const k = (vt * 0.3 + i / 3) % 1,
+          x = 262 + Math.sin(k * 7 + i) * 9 + k * 22,
+          y = 322 - k * 118;
+        g.save();
+        g.globalAlpha = Math.sin(k * Math.PI);
+        g.translate(x, y);
+        g.rotate(-0.15 + Math.sin(k * 6) * 0.15);
+        textAt(g, 'z', 0, 0, 17 + k * 19, C.ink);
+        g.restore();
+      }
+    }
+  }
+  /* A tiny wall clock: every second you survive is a minute he does not sleep. */
+  function drawClock() {
+    const x = 25,
+      y = V.moon.y - 4,
+      r = 18,
+      g = ctx,
+      min = 180 + (G.mode === 'menu' ? 0 : G.t);
+    circ(g, x + 2, y + 3, r + 3);
+    fill(g, C.trim);
+    circ(g, x, y, r + 3);
+    fill(g, C.deep);
+    circ(g, x, y, r - 1);
+    fill(g, C.mint);
+    g.lineCap = 'round';
+    const hand = (a, l, w, c) => {
+      line(g, x, y, x + Math.sin(a) * l, y - Math.cos(a) * l);
+      stroke(g, c, w);
+    };
+    hand((min / 720) * TAU, 8.5, 3.8, C.ink);
+    hand((min / 60) * TAU, 13, 2.6, C.red);
+    circ(g, x, y, 2.4);
+    fill(g, C.ink);
+  }
+
+  function render(alpha, dt) {
+    const s = V.k * V.dpr,
+      p = lerp(G.p.prev, G.p.s, alpha),
+      pos = TRACK.at(p),
+      t = G.t - (1 - alpha) * (G.mode === 'play' ? STEP : 0);
+    updateView(dt, p);
+    const a = vt * 61,
+      sx = shake * Math.sin(a) * 0.8,
+      sy = shake * Math.cos(a * 1.31) * 0.8;
+    const plx = calm ? 0 : clamp((CX - pos.x) / 143, -1, 1),
+      ply = calm ? 0 : clamp((CY - pos.y) / 172, -1, 1);
+    blit(V.back, plx * 3 + sx * 0.5, ply * 2 + sy * 0.5);
+    const world = (k = 1) => ctx.setTransform(s, 0, 0, s, V.ox * V.dpr + sx * k * s, V.oy * V.dpr + sy * k * s);
+    world(0.5);
+    ctx.save();
+    ctx.translate(plx * 3, ply * 2);
+    drawBloodMoon();
+    ctx.restore();
+    drawClock();
+    blit(V.bed, plx * 1.2 + sx, ply * 0.8 + sy);
+    world();
+    drawHead(pos.x, pos.y);
+    const flying = G.mode !== 'dead';
+    if (flying && view.panel) drawOrbit(); // pulled-up blanket hides the lower half of the track
+    drawBlanket();
+    drawFeathers();
+    drawSnore();
+    if (flying) {
+      const paused = G.mode === 'paused' && panelK > 0.02;
+      if (paused) tuckIn(451);
+      drawShadows(t);
+      drawLimbs(t, false);
+      if (!view.panel) drawOrbit();
+      drawLimbs(t, true);
+      drawBubble();
+      drawClouds(t);
+      drawBands(t);
+      drawClouds(t, 0.55);
+      drawDrops(t);
+      drawMosquito(p);
+      if (paused) ctx.restore();
+    } else {
+      // a splat on the sheet rides up with it when he snuggles in
+      const ride = -58 * panelK * clamp((TRACK.at(G.death.s).y - 440) / 60, 0, 1);
+      ctx.save();
+      ctx.translate(0, ride);
+      drawSplat(ride);
+      ctx.restore();
+      if (G.modeT < 0.13) drawMosquito(p);
+      if (panelK > 0.02) tuckIn(451);
+      drawLimbs(t);
+      drawClouds(t);
+      if (panelK > 0.02) ctx.restore();
+    }
+    drawGhost();
+    drawFx();
+  }
+
+  /* =====================================================================
+   9. Loop, input, lifecycle
+   ===================================================================== */
+  let acc = 0,
+    lastNow = 0,
+    manual = false; // manual: a bot drives time through __game.step
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (stale) layout();
+    stale = false;
+    const dt = clamp((now - lastNow) / 1000, 0, 0.1);
+    lastNow = now;
+    if (!manual) {
+      acc += dt;
+      while (acc >= STEP) {
+        step(STEP);
+        acc -= STEP;
+      }
+    }
+    if (G.mode === 'dead' && view.panel !== 'dead' && G.modeT > 0.18) show('dead'); // readable by the time a tap counts again (DEAD_GUARD)
+    const c = $('count'),
+      txt = G.mode === 'paused' && G.resume > 0 ? String(Math.min(3, Math.ceil(G.resume / 0.35))) : '';
+    if (c.textContent !== txt) c.textContent = txt;
+    render(manual ? 1 : acc / STEP, dt);
+    if (view.panel) paintNext();
+  }
+
+  function userTap() {
+    manual = false;
+    audio.unlock();
+    tap();
+  }
+  const mute = $('mute');
+  let held = 0,
+    lastDown = -99;
+  addEventListener(
+    'pointerdown',
+    e => {
+      if (e.target.closest && e.target.closest('#mute')) return;
+      if (e.button > 0) return;
+      e.preventDefault();
+      window.focus(); // in an iframe nothing else would: the space bar and "blur" belong to whoever has the focus
+      // A second finger landing together with the first is the same tap; a later one is a real tap (two-thumb players).
+      if (held > 0 && e.timeStamp - lastDown < 45) return;
+      held++;
+      lastDown = e.timeStamp;
+      userTap();
+    },
+    { passive: false }
+  );
+  for (const n of ['pointerup', 'pointercancel'])
+    addEventListener(n, () => {
+      held = 0;
+      window.focus(); // a finger may only ask for it on release
+      if (audio.ctx) audio.unlock(); // and iOS only unlocks sound then
+    });
+  for (const n of ['touchstart', 'touchmove', 'touchend'])
+    document.addEventListener(
+      n,
+      e => {
+        if (n === 'touchend') audio.unlock();
+        if (!(e.target.closest && e.target.closest('#mute')) && e.cancelable) e.preventDefault();
+      },
+      { passive: false }
+    );
+  for (const n of ['contextmenu', 'gesturestart', 'dblclick', 'selectstart', 'dragstart'])
+    document.addEventListener(n, e => e.preventDefault());
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; // Cmd+M minimises the window, it does not mute
+    if (e.key === 'm' || e.key === 'M') {
+      if (!e.repeat) mute.click();
+      return;
+    }
+    if (e.code !== 'Space' && e.key !== 'Enter' && e.key !== 'ArrowUp') return;
+    if (document.activeElement === mute && e.key !== 'ArrowUp') return; // the button keeps its own keys
+    e.preventDefault();
+    if (!e.repeat) userTap();
+  });
+  function paintMute() {
+    mute.setAttribute('aria-pressed', audio.muted);
+    mute.setAttribute('aria-label', audio.muted ? 'Sesi aç' : 'Sesi kapat');
+  }
+  mute.addEventListener('click', e => {
+    audio.unlock();
+    audio.setMuted(!audio.muted);
+    paintMute();
+    if (e.detail) mute.blur();
+  });
+  mute.addEventListener('touchend', e => {
+    e.preventDefault(); // no click ever comes while another finger rests on the screen
+    mute.click();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+    else repaint(); // not every browser says that it dropped the pictures of a hidden tab
+    audio.wake(!document.hidden);
+  });
+  addEventListener('blur', () => {
+    if (!manual) pause();
+  });
+  for (const n of ['resize', 'orientationchange']) addEventListener(n, () => (stale = true)); // many may come in one frame
+
+  /* =====================================================================
+   10. Hooks for automated play. Same tap, same step, same RNG as real play.
+   ===================================================================== */
+  window.__game = {
+    state() {
+      const p = TRACK.at(G.p.s);
+      return {
+        mode: G.mode,
+        score: G.score,
+        best: G.best,
+        t: G.t,
+        heat: G.heat,
+        seed: G.seed,
+        cause: G.cause,
+        nearMisses: G.nearTotal,
+        nearStreak: G.streak,
+        freshStreak: G.fresh, // drops in a row taken at full value
+        track: { length: LEN },
+        player: { s: G.p.s, dir: G.p.dir, speed: G.p.v, x: p.x, y: p.y },
+        // zones: deadly stretch of track, centre c0->c1 and half width w0->w1, from..to in seconds from now
+        hazards: G.haz
+          .filter(h => G.t < h.end)
+          .map(h => {
+            const q = TRACK.at(h.anchor);
+            return {
+              id: h.id,
+              kind: h.arm === 'Y' ? 'yenge' : h.kind,
+              name: NAMES[h.arm === 'Y' ? 'yenge' : h.kind],
+              age: G.t - h.t0,
+              x: q.x,
+              y: q.y,
+              zones: h.zones
+                .filter(z => G.t < z.b)
+                .map(z => ({ c0: z.c0, c1: z.c1, w0: z.w0, w1: z.w1, from: z.a - G.t, to: z.b - G.t }))
+            };
+          }),
+        drops: G.drops.map(d => {
+          const q = TRACK.at(d.s);
+          // value: 3/2/1 by age; points: what it pays now, streak included; freshFor: seconds left at full value
+          return { s: d.s, x: q.x, y: q.y, value: dropValue(d), points: dropPoints(d), freshFor: d.t3 - G.t, dryIn: d.die - G.t, age: G.t - d.born };
+        })
+      };
+    },
+    tap,
+    step(seconds) {
+      manual = true;
+      for (let n = Math.round(seconds / STEP); n > 0; n--) step(STEP);
+    },
+    /** Starts a run; the same seed gives the same run. "gentle" asks for a newcomer's slow opening. */
+    reset(seed = 1, gentle = false) {
+      newRun(seed, gentle);
+    }
+  };
+
+  /* =====================================================================
+   11. Go
+   ===================================================================== */
+  toMenu();
+  layout();
+  paintMute();
+  setScore();
+  showBest();
+  show('menu');
+  addEventListener('load', () => {
+    try {
+      document.fonts.load('800 20px Grandstander', 'ığşİĞŞçöü').catch(() => {});
+    } catch (e) {
+      /* fallback font */
+    }
+  });
+  requestAnimationFrame(t => {
+    lastNow = t;
+    frame(t);
+  });
+})();
+</script>
+</body>
+</html>
