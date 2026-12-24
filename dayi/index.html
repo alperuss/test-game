@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dayı uyuyor</title>
-<meta name="claude:search" content="Dayı uyuyor, tek dokunuşla oynanan bir refleks oyunu. Gece üçte horlayan bir dayının başının etrafında dönen sivrisineksin. Her dokunuş uçuş yönünü çevirir; kan damlalarını topla, inen ellerden, terlikten, gazeteden ve sinek ilacından kaç, rekorunu kır.">
+<meta name="claude:search" content="Dayı uyuyor, tek dokunuşla oynanan bir refleks oyunu. Gece üçte horlayan bir dayının başının etrafında dönen sivrisineksin. Her dokunuş uçuş yönünü çevirir; kan damlalarını topla, elden, terlikten, gazeteden ve sinek ilacından kaç. Üç canın var. Saat ilerledikçe yeni belalar çıkar, her saatin sonunda dayı derin uykuya dalar ve ziyafet başlar. Bütün puanların birikir, sivrisineğe yeni kıyafetler açar.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Dayı uyuyor">
 <meta property="og:description" content="Sivrisineksin. Dokun, yön değiştir, şaplağı yeme.">
@@ -43,7 +43,7 @@
     touch-action: none;
   }
   body { position: fixed; inset: 0; cursor: pointer; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
   /* Everything in the HUD is placed in world units, so it stays glued to the picture. */
   #hud, #panel, #toast, #count { position: absolute; pointer-events: none; }
@@ -62,30 +62,33 @@
     font-size: max(13px, calc(var(--u) * 14));
   }
   #best b { display: block; font-weight: 800; font-size: max(16px, calc(var(--u) * 20)); }
-  #mute {
-    position: absolute;
-    top: max(8px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right));
+  .corner {                      /* loudspeaker and wardrobe */
+    position: absolute; top: max(8px, env(safe-area-inset-top));
     width: 46px; height: 46px; border: 0; border-radius: 50%;
     background: transparent; color: var(--ink); cursor: pointer; pointer-events: auto;
     display: grid; place-items: center; touch-action: manipulation;
   }
-  #mute:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+  .corner:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+  #dress { left: max(6px, env(safe-area-inset-left)); visibility: hidden; }
+  #dress.on { visibility: visible; }
+  #dress canvas { width: 34px; height: 34px; }
+  #mute { right: max(6px, env(safe-area-inset-right)); }
   #mute svg { width: 28px; height: 28px; }
   #mute .off { display: none; }
   #mute[aria-pressed="true"] .on { display: none; }
   #mute[aria-pressed="true"] .off { display: inline; }
 
-  #toast {
-    transform: translate(-50%, -50%) scale(0); opacity: 0;
+  #toast {                       /* stands on its lower edge, just above the wings: see layout() */
+    transform: translate(-50%, -100%) scale(0); opacity: 0;
     background: var(--red); color: #fff; font-weight: 800; white-space: nowrap;
     font-size: max(16px, calc(var(--u) * 19)); line-height: 1;
     padding: .5em .8em .34em; border-radius: .35em;
   }
   #toast.show { animation: toast 1.9s cubic-bezier(.2, 1.3, .4, 1) both; }
   @keyframes toast {
-    0% { transform: translate(-50%, -50%) scale(.2) rotate(-9deg); opacity: 0; }
-    12%, 80% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); opacity: 1; }
-    100% { transform: translate(-50%, -90%) scale(.9) rotate(-3deg); opacity: 0; }
+    0% { transform: translate(-50%, -100%) scale(.2) rotate(-9deg); opacity: 0; }
+    12%, 80% { transform: translate(-50%, -100%) scale(1) rotate(-3deg); opacity: 1; }
+    100% { transform: translate(-50%, -140%) scale(.9) rotate(-3deg); opacity: 0; }
   }
   #count {
     transform: translate(-50%, -50%); font-weight: 800; line-height: 1;
@@ -100,22 +103,44 @@
     padding: 0 12px env(safe-area-inset-bottom);   /* it sits in the middle, away from any notch */
   }
   #panel > div {
-    grid-area: 1 / 1; opacity: 0; transform: translateY(14px);
-    transition: opacity .12s, transform .12s; visibility: hidden;
+    grid-area: 1 / 1; opacity: 0; position: relative; top: 14px;    /* no transform: #goal must be free to leave the panel */
+    transition: opacity .12s, top .12s; visibility: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: max(5px, calc(var(--u) * 9)); max-width: 100%;
   }
-  #panel > div.on { opacity: 1; transform: none; visibility: visible; transition: opacity .12s .04s, transform .2s .04s; }
+  #panel > div.on { opacity: 1; top: 0; visibility: visible; transition: opacity .12s .04s, top .2s .04s; }
   h1 { font-weight: 800; font-size: calc(var(--u) * 53); line-height: 1; letter-spacing: -.01em; padding-top: .1em; }
   .hint { font-weight: 600; font-size: max(15px, calc(var(--u) * 19)); line-height: 1.2; }
   .line { font-weight: 800; font-size: max(17px, calc(var(--u) * 22)); line-height: 1.18; text-wrap: balance; max-width: 17em; }
   .meta { color: #C2DDC4; font-weight: 600; font-size: max(14px, calc(var(--u) * 16)); line-height: 1.25; }
+
+  /* What the points are good for: the next costume, and a tube that fills with blood. */
+  #goal {
+    display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left;
+    font-weight: 600; font-size: max(14px, calc(var(--u) * 16)); line-height: 1.15; text-wrap: balance;
+  }
+  #goal canvas { width: max(30px, calc(var(--u) * 27)); height: max(30px, calc(var(--u) * 27)); flex: none; }
+  #bar { width: max(160px, calc(var(--u) * 180)); height: 9px; margin-top: 3px; border-radius: 5px; background: var(--ink); overflow: hidden; }
+  #bar i {
+    display: block; height: 100%; border-radius: 5px; background: linear-gradient(#FF7A7E 40%, #DD2442 40%);
+    transform-origin: 0 0; transform: scaleX(var(--from, 0));
+  }
+  #v-dead.on #bar i { transform: scaleX(var(--to, 0)); transition: transform .6s .12s cubic-bezier(.3, .6, .3, 1); }
+  #goal.got #bar { display: none; }
+  #goal.got { font-weight: 800; font-size: max(17px, calc(var(--u) * 21)); color: #FFE7A3; animation: got .4s cubic-bezier(.2, 1.7, .5, 1); }
+  #goal.got canvas { width: clamp(50px, 10.5vh, 92px); height: clamp(50px, 10.5vh, 92px); margin: -7px 0; }
+  @keyframes got { 0% { transform: scale(.6); } 100% { transform: none; } }
   .cta {
     background: var(--red); color: #fff; font-weight: 800; line-height: 1;
     font-size: max(15px, calc(var(--u) * 19)); padding: .66em 1.15em .5em; border-radius: 2em;
     animation: breathe 1.5s ease-in-out infinite;
   }
   @keyframes breathe { 50% { transform: scale(1.05); } }
+  @media (min-aspect-ratio: 9/17) and (min-height: 481px) {     /* four rows on a low blanket */
+    #panel > #v-dead { gap: max(4px, calc(var(--u) * 5)); }
+    #v-dead .line { font-size: max(17px, calc(var(--u) * 21)); line-height: 1.1; }
+    #v-dead .cta { padding: .5em 1.15em .34em; }
+  }
   @media (max-height: 480px) {                /* phones held sideways */
     #panel > div { gap: 3px; }
     h1 { font-size: calc(var(--u) * 46); }
@@ -130,17 +155,34 @@
     .line { font-size: 15px; line-height: 1.05; }
     .meta { font-size: 13px; line-height: 1.1; }
     .cta { font-size: 14px; padding: .3em 1em .14em; }
+    #toast { font-size: 14px; padding: .3em .7em .12em; }    /* it must not cover the lives */
   }
   @media (max-height: 300px) {
     #panel > div { gap: 0; }
     .cta { padding: .2em 1em .06em; }
   }
+  @media (max-height: 480px) and (max-aspect-ratio: 4/3) {
+    #v-dead .line { font-size: 15px; }
+    #goal canvas { width: 26px; height: 26px; }
+  }
+  @media (max-height: 560px) and (min-aspect-ratio: 4/3) {      /* no room for the bar on this blanket: it hangs on the wall, between wardrobe and clock */
+    #goal {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); left: calc(max(6px, env(safe-area-inset-left)) + 52px);
+      max-width: calc(50vw - var(--u) * 180 - 58px - env(safe-area-inset-left)); min-height: 46px; color: var(--ink);
+    }
+    #goal.got { flex-direction: column; align-items: flex-start; font-size: 15px; color: var(--ink); max-width: calc(50vw - var(--u) * 306 - 58px - env(safe-area-inset-left)); }
+    #goal.got canvas { width: 76px; height: 76px; margin: -4px 0 -7px; }
+    #bar { width: 100%; }
+  }
   @media (max-width: 350px) {                 /* keeps the loudspeaker off the window frame */
     #mute { right: 0; }
     #mute svg { width: 24px; height: 24px; }
+    #dress { left: -2px; }
+    #dress canvas { width: 30px; height: 30px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .cta, #score.pop span { animation: none; }
+    .cta, #score.pop span, #goal.got { animation: none; }
+    #v-dead.on #bar i { transition: none; }
     #toast.show { animation-timing-function: linear; }
   }
 </style>
@@ -151,7 +193,10 @@
 <div id="hud">
   <div id="score" aria-live="off"><span></span></div>
   <div id="best">Rekor<b>0</b></div>
-  <button id="mute" type="button" aria-pressed="false" aria-label="Sesi kapat">
+  <button id="dress" class="corner" type="button" aria-label="Kıyafet değiştir">
+    <canvas width="1" height="1" aria-hidden="true"></canvas>
+  </button>
+  <button id="mute" class="corner" type="button" aria-pressed="false" aria-label="Sesi kapat">
     <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M4 11v6h4l6 5V6L8 11z" fill="currentColor"/>
       <path class="on" d="M18.5 10.5c1.7 2 1.7 5 0 7M22 7.5c3.3 3.7 3.3 9.3 0 13"/>
@@ -159,18 +204,25 @@
     </svg>
   </button>
 </div>
-<div id="toast">Yeni rekor!</div>
+<div id="toast"></div>
 <div id="count"></div>
 
 <div id="panel">
   <div id="v-menu">
     <h1>Dayı uyuyor</h1>
-    <p class="hint">Dokun, yön değiştir. Şaplağı yeme.</p>
+    <p class="hint">Dokun, dön. Kanı iç, şaplağı yeme.</p>
     <p class="cta">Başlamak için dokun</p>
   </div>
   <div id="v-dead">
     <p class="line" id="deadLine" role="status"></p>
     <p class="meta" id="deadMeta"></p>
+    <div id="goal">
+      <canvas id="goalIcon" width="1" height="1" aria-hidden="true"></canvas>
+      <div>
+        <p id="goalText" role="status"></p>
+        <div id="bar"><i></i></div>
+      </div>
+    </div>
     <p class="cta">Tekrar için dokun</p>
   </div>
   <div id="v-paused">
@@ -222,6 +274,8 @@
     }
   };
   const savedBest = () => Math.max(0, store.get('best', 0) | 0);
+  /** Every point ever scored: never less than the record, which is also where it starts for whoever played before there was a bank. */
+  const savedTotal = () => Math.max(savedBest(), store.get('total', 0) | 0);
   let calm = false; // prefers-reduced-motion
   try {
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -299,11 +353,25 @@
    Every hazard is a list of "zones": a stretch of track (centre c0->c1,
    half width w0->w1) that is deadly between the times a and b. Collision,
    the fairness test and the bots all read that same description.
+
+   A run is cut into hours of the night, and every hour goes through three
+   phases: "night" (hands come down), "clear" (nothing new is announced, the
+   last hands finish) and "feast" (deep sleep, nothing but blood).
    ===================================================================== */
   const STEP = 1 / 120;
   const HIT_TIME = 0.1; // how long a slap is deadly
-  const DEAD_GUARD = 0.35; // a panicked tap must not skip the result
+  const DEAD_GUARD = 0.35; // a panicked tap must not skip the result, nor turn a mosquito that was just hit
   const DROP_REACH = 17;
+  const LIVES = 3;
+  // the clock of a hit that was not the last one, in seconds since the blow (G.hurtT)
+  const STOP = 0.13, // the world stands still
+    BACK = STOP + 0.5, // until here he lies flat, then he peels himself off
+    SOLID = BACK + 1.6; // until here nothing can touch him
+  const HOUR = 18, // seconds of "night" in the first hour; with the clearing and the feast it makes about 24
+    LONGER = 1.5, // every hour drags on a little more than the one before
+    FEAST = 5,
+    LAST_GIFT = 10; // so many feasts give a life back; after the second night there are no more, or a great run would never end
+  const CLOCK = ['03:00', '04:00', '05:00', '06:00', '07:00']; // then a second night begins, and a third
 
   const G = {
     mode: 'menu',
@@ -316,7 +384,7 @@
     best: savedBest(),
     startBest: 0,
     record: false,
-    p: { s: 0, prev: 0, lag: 0, dir: 1, v: 90, sinceTap: 9 }, // lag trails s by about a second
+    p: { s: 0, prev: 0, lag: 0, dir: 1, v: 90, sinceTap: 9, taps: [] }, // lag trails s by about a second; taps: when the last five came
     haz: [],
     drops: [],
     nextHaz: 0,
@@ -334,20 +402,60 @@
     causeRun: 0,
     runs: 0,
     death: null,
-    resume: 0
+    resume: 0,
+    lives: LIVES,
+    hurtT: 9, // seconds since the last hit he survived
+    hurt: null, // that hit: { s, h, z, kind, t }
+    cool: 0, // a hit takes this much heat away; it comes back slowly
+    gone: [], // hazards that were called off (h.off: when, h.hold: how long they stay put): only there to be drawn
+    hour: 0, // counts on through the nights
+    furthest: Math.max(0, store.get('hour', 0) | 0), // the latest hour he ever got to
+    newHour: false, // did the last run get further than any before?
+    phase: 'night',
+    phaseT: 0,
+    feast: null, // while it lasts: { served, eaten, dish: helpings so far, until: when the next one comes, done: no more to come }
+    total: savedTotal(), // the bank: every point ever scored
+    banked: 0, // points of this run that are in it already
+    told: 0, // so many costumes were announced, and are his
+    costume: '', // the one he wears: an id of PRICES, or nothing
+    news: [] // the ones unlocked by the last run
   };
   /* The simulation reports what happened; sound and visuals listen. */
   let emit = () => {};
 
-  // --- difficulty curves; heat = head start + seconds survived + a share of the score, so greed heats things up.
-  //     Each has a quick part (the first minute) and a slow one that never quite stops, so great runs end too.
-  const speedAt = h => 205 + 140 * (1 - Math.exp(-h / 40)) + 130 * (1 - Math.exp(-h / 260)) + Math.max(0, h - 250) * 0.12;
-  const warnAt = h => 0.44 + 0.3 * Math.exp(-h / 300) + 0.78 * Math.exp(-h / 26);
-  const gapAt = h => 0.36 + 0.24 * Math.exp(-h / 220) + 1.35 * Math.exp(-h / 24);
-  const marginAt = h => 9 + 7 * Math.exp(-h / 40); // spare room the fairness test insists on
-  const UNLOCK = { el: 0, supur: 6.5, terlik: 15, gazete: 24, ilac: 33, yenge: 44 };
+  // --- difficulty curves over heat = head start + hours + a climb within the hour + a small share of the score.
+  //     The climb is steeper than the step to the next hour, so every hour opens with a dip. A hit cools things down.
+  //     Each curve has a quick part (the first minute) and a slow one that never quite stops, so great runs end too.
+  const hourHeat = n => 10 * n + 5.5 * n * n, // the later the hour, the bigger the step
+    dip = n => 6 + 3 * n,
+    SHARE = 0.03;
+  const hourLength = () => HOUR + LONGER * G.hour;
+  const heatNow = () => {
+    const base = hourHeat(G.hour),
+      climb = hourHeat(G.hour + 1) - base + dip(G.hour);
+    return Math.max(0, G.head + base + climb * (G.phase === 'night' ? G.phaseT / hourLength() : 1) + SHARE * G.score - G.cool);
+  };
+  const speedAt = h => 205 + 120 * (1 - Math.exp(-h / 40)) + 330 * (1 - Math.exp(-((h / 135) ** 2))) + Math.max(0, h - 400) * 0.1;
+  const warnAt = h => 0.34 + 0.36 * Math.exp(-h / 200) + 0.9 * Math.exp(-h / 30);
+  const gapAt = h => 0.18 + 0.38 * Math.exp(-h / 220) + 1.8 * Math.exp(-h / 27);
+  const marginAt = h => 6 + 10 * Math.exp(-h / 90); // spare room the fairness test insists on
+  const TRICK = { el: 0, supur: 0, terlik: 1, gazete: 2, ilac: 2, yenge: 3 }; // the hour that brings it
   const WEIGHT = { el: 5, supur: 1.6, terlik: 2.2, gazete: 1.8, ilac: 1.1 };
   const HEAD = 6; // a retry skips the warm-up: this much heat from the first second
+
+  /* The wardrobe: worn for show only, paid for with every point ever scored. An ordinary run brings 100 to 300,
+     so these come in about the 1st, 3rd, 7th, 15th, 25th, 40th, 65th and 95th run. */
+  const PRICES = [
+    { id: 'kasket', at: 80 },
+    { id: 'gozluk', at: 500 },
+    { id: 'takke', at: 1250 },
+    { id: 'fes', at: 2600 },
+    { id: 'biyik', at: 4600 },
+    { id: 'pelerin', at: 7500 },
+    { id: 'kask', at: 11500 },
+    { id: 'tac', at: 17000 }
+  ];
+  const CROWN = 5000; // whoever owns it all gets another crown for every so many points more
 
   /** "gentle" is the slow opening for somebody who has never played. */
   function newRun(seed, gentle) {
@@ -357,10 +465,20 @@
     G.modeT = 0;
     G.t = 0;
     G.heat = G.head = gentle ? 0 : HEAD;
-    G.score = 0;
+    G.score = G.banked = 0;
+    G.lives = LIVES;
+    G.hurtT = 9;
+    G.hurt = G.feast = null;
+    G.cool = 0;
+    G.gone.length = 0;
+    G.hour = 0;
+    G.phase = 'night';
+    G.phaseT = 0;
+    G.news = [];
+    G.newHour = false;
     G.startBest = G.best = Math.max(G.best, savedBest()); // another tab may have done better
     G.record = false;
-    Object.assign(G.p, { s: -LEN * 0.25, prev: -LEN * 0.25, lag: -LEN * 0.25 - 200, dir: 1, v: speedAt(G.heat), sinceTap: 9 });
+    Object.assign(G.p, { s: -LEN * 0.25, prev: -LEN * 0.25, lag: -LEN * 0.25 - 200, dir: 1, v: speedAt(G.heat), sinceTap: 9, taps: [] });
     G.haz.length = 0;
     G.drops.length = 0;
     const r = G.rng;
@@ -378,7 +496,7 @@
     memo.t = -1;
     // The first two drops are the tutorial: one straight ahead, the next one behind you. A retry deals them anew.
     const side = gentle || r() < 0.6 ? 1 : -1;
-    addDrop(G.p.s + side * (gentle ? lerp(170, 210, r()) : lerp(130, 290, r())));
+    addDrop(G.p.s + side * (gentle ? lerp(170, 210, r()) : lerp(130, 290, r()))).teach = gentle && isNew(); // it carries a word
     addDrop(G.p.s - side * (gentle ? lerp(130, 170, r()) : lerp(120, 380, r())));
     emit('start');
   }
@@ -386,7 +504,7 @@
   function toMenu() {
     G.mode = 'menu';
     G.modeT = 0;
-    G.haz.length = 0;
+    G.haz.length = G.gone.length = 0;
     G.drops.length = 0;
     Object.assign(G.p, { s: -120, prev: -120, dir: 1, v: 95, sinceTap: 9 });
   }
@@ -397,8 +515,10 @@
         newRun(freshSeed(), isRookie());
         break;
       case 'play':
-        G.p.dir = -G.p.dir;
+        if (G.hurtT < DEAD_GUARD) break;
+        G.p.dir = -G.p.dir; // while he lies flat this chooses the way he will leave
         G.p.sinceTap = 0;
+        G.p.taps = [...G.p.taps.slice(-4), G.t];
         emit('turn');
         break;
       case 'dead':
@@ -413,8 +533,56 @@
     }
   }
   const freshSeed = () => (Math.random() * 4294967296) >>> 0;
-  const isRookie = () => G.best < 10 && G.runs < 4;
+  const isRookie = () => G.best < 40 && G.runs < 3;
+  const isNew = () => G.total < 60; // the bank only ever grows, so the first words never come back
   const saveBest = () => store.set('best', (G.best = Math.max(G.best, savedBest())));
+
+  // --- the bank and the wardrobe
+  /** Puts the points of this run into the bank; safe to call more than once. Comes before saveBest(), see savedTotal(). */
+  function bank() {
+    G.total = Math.max(G.total, savedTotal()) + G.score - G.banked; // another tab may have saved up as well
+    G.banked = G.score;
+    store.set('total', G.total);
+  }
+  const owned = () => PRICES.slice(0, G.told).map(c => c.id);
+  /** The n-th prize, counted from 1: { id, at, n, from }. "from" is where the bar towards it begins. */
+  function prizeNo(n) {
+    const extra = Math.max(0, n - PRICES.length),
+      at = PRICES[n - extra - 1].at + extra * CROWN;
+    return { id: PRICES[n - extra - 1].id, at, n, from: extra ? at - CROWN : n > 1 ? PRICES[n - 2].at : 0 };
+  }
+  /** So many of them the bank has paid for. */
+  function paid() {
+    const n = PRICES.filter(c => c.at <= G.total).length;
+    return n < PRICES.length ? n : n + (((G.total - PRICES[n - 1].at) / CROWN) | 0);
+  }
+  const nextCostume = () => prizeNo(paid() + 1);
+  function putOn(id) {
+    store.set('costume', (G.costume = id));
+    emit('dress');
+  }
+  /** nothing -> first -> ... -> last -> nothing */
+  function cycleCostume() {
+    const all = ['', ...owned()];
+    putOn(all[(all.indexOf(G.costume) + 1) % all.length]);
+  }
+  /** After a run: what has the bank paid for since the last time? The newest one is put on at once. */
+  function unlock() {
+    const n = paid(),
+      told = Math.max(G.told, savedTold()); // another tab may have announced it
+    G.told = Math.max(n, told);
+    if (n <= told) return;
+    G.news = Array.from({ length: n - told }, (_, i) => prizeNo(told + i + 1).id);
+    store.set('told', n);
+    putOn(G.news[G.news.length - 1]);
+    emit('unlock', { ids: G.news });
+  }
+  const savedTold = () => clamp(store.get('told', 0) | 0, 0, Math.max(PRICES.length, paid()));
+  function openWardrobe() {
+    G.told = savedTold();
+    const id = store.get('costume', '');
+    G.costume = owned().includes(id) ? id : '';
+  }
 
   function pause() {
     const counting = G.mode === 'paused' && G.resume > 0; // losing the player during the countdown pauses again
@@ -422,7 +590,8 @@
     G.mode = 'paused';
     G.modeT = 0;
     G.resume = 0;
-    saveBest(); // the tab may never come back
+    bank(); // the tab may never come back
+    saveBest();
     emit('pause');
   }
 
@@ -433,9 +602,12 @@
     const d = o ? far(o.s, G.p.s) + far(s, o.s) : far(s, G.p.s); // by way of the fresh drop you are after, if any
     const held = G.haz.some(h => G.t < h.end && h.zones.some(z => blocks(z, s))) ? 0.6 : 0; // time to let a hand pass
     const fresh = Math.max(1.15, (d / speedAt(G.heat)) * 1.25 + 0.35) + held; // full value if you go the short way at once
-    G.drops.push({ id: ++G.id, s, born: G.t, t3: G.t + fresh, t2: G.t + fresh + 1.5, die: G.t + fresh + 7 });
+    const drop = { id: ++G.id, s, born: G.t, t3: G.t + fresh, t2: G.t + fresh + 1.5, die: G.t + fresh + 7 };
+    G.drops.push(drop);
+    return drop;
   }
-  const dropValue = d => (G.t < d.t3 ? 3 : G.t < d.t2 ? 2 : 1);
+  const feastPay = () => (G.fresh > 2 ? 3 : 2); // who comes to the table with a streak finds bigger drops
+  const dropValue = d => (d.feast ? feastPay() : G.t < d.t3 ? 3 : G.t < d.t2 ? 2 : 1);
   /** What a drop pays now: +3, +4, +5, +6 for fresh ones in a row; a stale one pays its size and ends the streak. */
   const dropPoints = d => {
     const v = dropValue(d);
@@ -445,7 +617,19 @@
   function dropsStep() {
     for (let i = G.drops.length - 1; i >= 0; i--) {
       const d = G.drops[i];
-      if (Math.abs(wrap(G.p.s - d.s)) < DROP_REACH) {
+      if (d.feast) {
+        // neither feeds nor breaks the fresh streak
+        const there = Math.abs(wrap(G.p.s - d.s)) < DROP_REACH;
+        if (!there && G.t <= d.die) continue;
+        G.drops.splice(i, 1);
+        if (!there) {
+          emit('dry', { s: d.s, feast: true });
+          continue;
+        }
+        G.feast.eaten++;
+        emit('bite', { s: d.s, value: 1, n: feastPay(), fresh: 0, lost: 0, feast: G.feast.eaten });
+        addScore(feastPay());
+      } else if (Math.abs(wrap(G.p.s - d.s)) < DROP_REACH) {
         const v = dropValue(d),
           n = dropPoints(d),
           lost = v < 3 ? G.fresh : 0;
@@ -461,6 +645,7 @@
         G.fresh = 0;
       }
     }
+    if (G.phase === 'feast') return;
     const want = G.heat > 14 ? 2 : 1;
     if (G.drops.length < want && G.t >= G.nextDrop) {
       for (let i = 0; i < 8; i++) {
@@ -538,11 +723,29 @@
     const pick = [];
     if (x < CX + 45 && !busy('L')) pick.push('L');
     if (x > CX - 45 && !busy('R')) pick.push('R');
-    if (!pick.length && h.kind === 'el' && G.heat > UNLOCK.yenge && x > CX - 45 && !busy('Y')) pick.push('Y');
+    // she helps out when both of his hands are busy; the first time she comes on her own account
+    if ((!pick.length || !G.seen.yenge) && h.kind === 'el' && G.hour >= TRICK.yenge && x > CX - 45 && !busy('Y')) pick.unshift('Y');
     if (!pick.length) return false;
-    h.arm = pick.length > 1 ? (x < CX ? 'L' : 'R') : pick[0];
+    h.arm = pick.length > 1 && pick[0] !== 'Y' ? (x < CX ? 'L' : 'R') : pick[0];
     h.side = h.arm === 'L' ? -1 : 1;
     return true;
+  }
+
+  /** The beat he taps to, even or long and short by turns, or null: no blind rhythm is a hiding place.
+      [seconds from the last tap to the next, seconds from that one to the one after] */
+  function beatOf(p) {
+    const [a, b, c, d] = p.taps.slice(1).map((t, i) => t - p.taps[i]).reverse(), // the gaps, latest first
+      alike = (x, y) => Math.max(x, y) < 1.15 * Math.min(x, y); // false as well if one is missing
+    const beat = alike(a, b) ? [a, a] : alike(a, c) && alike(b, d) ? [b, a] : null;
+    return beat && p.sinceTap < 1.2 * beat[0] ? beat : null;
+  }
+  /** Where he will be after "time" if he goes on like this: straight ahead, or turning to his beat. */
+  function guess(p, v, beat, time) {
+    let s = p.s,
+      dir = p.dir,
+      next = beat ? Math.max(0, beat[0] - p.sinceTap) : time;
+    for (let i = 1; next < time; time -= next, next = beat[i++ % 2], dir = -dir) s += dir * v * next;
+    return s + dir * v * time;
   }
 
   function propose() {
@@ -552,22 +755,29 @@
       v = speedAt(h + 0.5);
     if (G.head === 0 && G.count === 0) return make.el(p.s + p.dir * v * 1.9, 1.9); // the very first hand is slow and aimed straight ahead
     // introduce a new trick as soon as it unlocks; a retry is less orderly, so no two openings are alike
-    let kind = Object.keys(WEIGHT).find(k => h >= UNLOCK[k] && !G.seen[k] && (!G.head || (G.count && r() < 0.6)));
+    const open = Object.keys(WEIGHT).filter(
+      k =>
+        G.hour >= TRICK[k] &&
+        (k !== 'supur' || G.count > 2) && // first things first
+        (k !== 'ilac' || G.phaseT < hourLength() - 2.5) // the cloud would hold up the feast
+    );
+    let kind = G.hour >= TRICK.yenge && !G.seen.yenge ? 'el' : open.find(k => !G.seen[k] && (G.hour || !G.head || r() < 0.6)); // her trick is a slap: see assignArm()
     if (!kind) {
       let sum = 0;
-      const open = Object.keys(WEIGHT).filter(k => h >= UNLOCK[k]);
-      for (const k of open) sum += WEIGHT[k];
+      const weight = k => WEIGHT[k] * (k === 'supur' && !G.hour ? 0.5 : 1); // hard to read at first
+      for (const k of open) sum += weight(k);
       let x = r() * sum;
-      kind = open.find(k => (x -= WEIGHT[k]) <= 0) || 'el';
+      kind = open.find(k => (x -= weight(k)) <= 0) || 'el';
     }
+    const beat = beatOf(p),
+      loiter = !beat && Math.abs(p.s - p.lag) < 50; // fluttering on the spot is not a hiding place
     if (kind === 'ilac' && G.haz.some(o => o.kind === 'ilac')) return null;
-    const warn = warnAt(h) * lerp(0.94, 1.08, r()) + { el: 0, supur: 0.12, terlik: 0.08, gazete: 0.12, ilac: 0.2 }[kind];
-    const ahead = p.s + p.dir * v * warn; // where you will be if you do nothing
+    const warn = warnAt(h) * lerp(0.94, 1.08, r()) + { el: 0, supur: 0.12 + 0.25 * Math.exp(-h / 25), terlik: 0.08, gazete: 0.12, ilac: 0.2 }[kind];
+    const ahead = guess(p, v, beat, warn); // where you will be if you do nothing new
     const behind = p.s - p.dir * v * Math.max(0, warn - lerp(0.25, 0.6, r())); // where you will be if you turn now
-    const idle = G.count > 0 && p.sinceTap > 9; // whoever never turns gets every hand straight in the face
-    const roll = idle ? 0 : r();
+    const idle = G.count > 0 && p.sinceTap > 6; // whoever never turns gets every hand straight in the face
+    const roll = idle || (beat && r() < 0.8) ? 0 : r();
     let c;
-    const loiter = Math.abs(p.s - p.lag) < 50; // fluttering on the spot is not a hiding place
     if (loiter && roll < 0.7) c = p.s + (r() - 0.5) * 20;
     else if (roll < 0.6) c = ahead + (r() - 0.5) * 44;
     else if (roll < 0.87 || !G.drops.length) c = behind;
@@ -591,19 +801,22 @@
   }
 
   function director() {
-    if (G.t < G.nextHaz) return;
-    const cap = G.heat < 18 ? 2 : G.heat < 40 ? 3 : 4;
+    if (G.t < G.nextHaz || G.phase !== 'night') return;
+    const cap = G.heat < 18 ? 2 : G.heat < 40 ? 3 : G.heat < 300 ? 4 : 5;
     if (G.haz.filter(h => G.t < h.end).length < cap) {
       for (let i = 0; i < 6; i++) {
         const h = propose();
-        if (!h || !assignArm(h) || !isFair(h)) continue;
+        if (!h || h.hit < G.t + SOLID - G.hurtT + 0.1) continue; // nothing lands while he cannot be hit: no free rides, no cheap points
+        if (!assignArm(h) || !isFair(h)) continue;
         h.id = ++G.id;
         G.haz.push(h);
-        G.seen[h.kind] = true;
+        const debut = !G.seen[causeOf(h)]; // a new trick gets the stage to itself for a moment
+        G.seen[h.kind] = G.seen[causeOf(h)] = true;
         G.count++;
+        h.teach = G.head === 0 && isNew() ? G.count : 0; // which of a newcomer's hands it is: see drawBands()
         emit('warn', h);
-        const pair = G.count > 2 && G.rng() < clamp((G.heat - 8) / 70, 0, 0.42); // a pincer: the second hand follows at once
-        G.nextHaz = G.t + (pair ? 0.14 : gapAt(G.heat) * lerp(0.85, 1.2, G.rng()));
+        const pair = !debut && G.count > 2 && G.rng() < clamp((G.heat - 20) / 120, 0, 0.6); // a pincer: the second hand follows at once
+        G.nextHaz = G.t + (pair ? 0.14 : gapAt(G.heat) * lerp(0.85, 1.2, G.rng()) + (debut && G.hour ? 0.6 : 0));
         return;
       }
     }
@@ -622,14 +835,17 @@
      time, one tap per 0.2 s) must stay survivable in comfort;
    - whoever is squeezed already, but could still slip out by the skin of
      his teeth, must keep an exit that a real thumb can hit.
+   While he lies flat nothing is announced, and a hit calls everything off,
+   so the first hand after it is judged from where he really is and flies.
    --------------------------------------------------------------------- */
   const DT = 0.04,
     REACT = 6,
     TIGHT = 5; // spare room for somebody who is squeezed already
   const SPOTS = [[REACT, 1, 9, true]]; // where you can be by then: [cells ahead, same heading?, ticks since the tap, calm]
   for (let j = 0; j <= REACT; j++) {
-    SPOTS.push([2 * j - REACT, -1, Math.max(0, REACT - j - 1), j < REACT]);
-    for (let k = j + 3; k <= REACT; k++) SPOTS.push([REACT - 2 * (k - j), 1, Math.max(0, REACT - k - 1), false]); // a nervous double tap
+    SPOTS.push([2 * j - REACT, -1, REACT - j, j < REACT]);
+    if (j) SPOTS.push([2 * j - REACT - 1, -1, REACT - j, false]); // a tap between two ticks
+    for (let k = j + 1; k <= REACT; k++) SPOTS.push([REACT - 2 * (k - j), 1, REACT - k, false]); // a nervous double tap
   }
   let memo = { t: -1 }; // the "before" half is the same for every candidate of a tick
 
@@ -676,8 +892,8 @@
         return (next[c * 2 + (same * G.p.dir > 0 ? 1 : 0)] >> Math.min(q, cool - 1)) & 1;
       };
     };
-    const comfort = list => solve(list, marginAt(G.heat), 0.03, 5);
-    if (memo.t !== G.t || memo.id !== G.id) memo = { t: G.t, id: G.id, calm: comfort(G.haz), exit: solve(G.haz, -3, -0.01, 3) };
+    const comfort = list => solve(list, marginAt(G.heat), 0.03, 6);
+    if (memo.t !== G.t || memo.id !== G.id) memo = { t: G.t, id: G.id, calm: comfort(G.haz), exit: solve(G.haz, -3, -0.01, 4) };
     const all = [...G.haz, cand],
       calm = comfort(all);
     let tight = null,
@@ -686,7 +902,7 @@
       if (calm(q)) any = any || q[3];
       else if (q[3] && memo.calm(q)) return false;
       else if (memo.exit(q)) {
-        tight = tight || solve(all, TIGHT, 0.02, 5);
+        tight = tight || solve(all, TIGHT, 0.02, 6);
         if (!tight(q)) return false;
       }
     }
@@ -694,7 +910,8 @@
   }
 
   function hazardsStep() {
-    const p = G.p;
+    const p = G.p,
+      safe = G.hurtT < SOLID;
     for (let i = G.haz.length - 1; i >= 0; i--) {
       const h = G.haz[i];
       for (let j = 0; j < h.zones.length; j++) {
@@ -712,14 +929,15 @@
             z.under = G.t - z.last < 0.22; // false for a spot you never touched
             emit('land', { h, z, j });
           }
-          if (d < w) {
-            die(h, z);
+          if (d < w && !safe) {
+            G.lives--;
+            G.lives ? hurt(h, z) : die(h, z);
             return;
           }
           if (h.kind === 'supur') h.gap = Math.min(h.gap, d - w);
         } else if (h.landed & (1 << j) && !(h.near & (1 << j))) {
           h.near |= 1 << j;
-          const close = h.kind === 'supur' ? h.gap < 13 : h.kind === 'ilac' ? false : z.under;
+          const close = safe ? false : h.kind === 'supur' ? h.gap < 13 : h.kind === 'ilac' ? false : z.under;
           if (close) nearMiss(h);
         }
       }
@@ -736,15 +954,111 @@
     addScore(n);
   }
 
+  const causeOf = h => (h.arm === 'Y' ? 'yenge' : h.kind);
+  /** A hit with a life to spare. Everything else that was coming is called off, so no second blow can follow from this one. */
+  function hurt(h, z) {
+    const lost = G.fresh;
+    G.hurtT = 0;
+    G.hurt = { s: G.p.s, h, z, kind: causeOf(h), t: G.t };
+    G.fresh = G.streak = G.streakT = 0;
+    G.cool += 14 + 0.3 * G.heat;
+    G.nextHaz = G.t + Math.max(0.7, SOLID - STOP + 0.45 - 0.94 * warnAt(heatNow())); // even the quickest hand lands after the blinking, so any trick may come first
+    for (let i = G.haz.length - 1; i >= 0; i--) {
+      const o = G.haz[i];
+      if (G.t >= o.end) continue; // on its way home already
+      o.off = G.t;
+      o.hold = o === h ? 0.25 : 0;
+      G.gone.push(o);
+      G.haz.splice(i, 1);
+    }
+    emit('hurt', { h, z, kind: G.hurt.kind, lives: G.lives, lost });
+  }
+
   function die(h, z) {
-    const cause = h.arm === 'Y' ? 'yenge' : h.kind;
+    const cause = causeOf(h);
     G.causeRun = cause === G.lastCause ? G.causeRun + 1 : 1;
     G.lastCause = G.cause = cause;
     G.death = { s: G.p.s, h, z, t: G.t };
     G.mode = 'dead';
     G.modeT = 0;
+    bank();
     saveBest();
+    unlock();
+    G.newHour = G.hour > G.furthest;
+    if (G.newHour) store.set('hour', (G.furthest = G.hour));
     emit('dead', { h, z });
+  }
+
+  // --- the hours -----------------------------------------------------------
+  const clockText = (hour = G.hour) => CLOCK[hour % CLOCK.length];
+  /** Minutes since midnight, for a clock on the wall: an hour of the night passes from feast to feast. */
+  const clockTime = () => {
+    const k = G.phase === 'night' ? (0.8 * G.phaseT) / hourLength() : G.phase === 'clear' ? 0.8 : 0.8 + (0.2 * G.phaseT) / FEAST;
+    return 60 * (3 + (G.hour % CLOCK.length) + Math.min(k, 1));
+  };
+  function setPhase(phase) {
+    G.phase = phase;
+    G.phaseT = 0;
+  }
+  function hourStep(dt) {
+    G.phaseT += dt;
+    if (G.phase === 'night') {
+      if (G.phaseT < hourLength()) return;
+      setPhase('clear');
+      emit('clear');
+    } else if (G.phase === 'clear') {
+      if (G.hurtT < BACK || G.haz.some(h => G.t < h.end + 0.25)) return;
+      setPhase('feast');
+      clearTable();
+      G.feast = { served: 0, eaten: 0, dish: 0, until: 0, done: false };
+      emit('feast');
+      feastStep();
+    } else feastStep();
+  }
+  const clearTable = () => {
+    for (const d of G.drops.splice(0)) emit('dry', { s: d.s, feast: true });
+  };
+  function feastStep() {
+    serve();
+    if (G.phaseT < FEAST && (G.drops.length || !G.feast.done)) return;
+    const { served, eaten } = G.feast,
+      bonus = served && eaten === served ? 10 + 5 * G.hour : 0, // for a clean plate
+      life = G.lives < LIVES && G.hour < LAST_GIFT;
+    clearTable();
+    G.feast = null;
+    emit('feastEnd', { bonus });
+    if (bonus) addScore(bonus);
+    G.nextDrop = G.t;
+    G.nextHaz = G.t + lerp(1.7, 2, G.rng()); // first the hour is announced, then the hands come
+    if (life) G.lives++;
+    G.hour++;
+    setPhase('night');
+    emit('hour', { hour: G.hour, text: clockText(), life, tricks: Object.keys(TRICK).filter(k => TRICK[k] === G.hour) });
+  }
+  /* A feast comes in helpings, each on both sides of him: a short row one way and a long one the other. Whoever takes
+     the short one first and then turns gets it all; who just flies on finds that the rest has dried up. A helping
+     eaten in time brings the next one at once, as long as there is time left for it. */
+  const PLATE = 36; // room between two drops
+  function serve() {
+    const f = G.feast,
+      p = G.p,
+      need = 540 / p.v + 0.3; // seconds a helping takes: there, back and all the way through
+    if (f.dish && G.drops.length && G.phaseT < f.until) return;
+    f.done = f.dish > 0 && FEAST - G.phaseT < need - 0.3;
+    if (f.done) return;
+    f.dish++;
+    f.until = G.phaseT + need;
+    const near = G.rng() < 0.5 ? 1 : -1, // is the short row the one ahead?
+      row = (dir, from, n) => {
+        for (let i = 0; i < n; i++) {
+          const s = p.s + dir * (from + i * PLATE);
+          if (G.drops.some(d => far(d.s, s) < 24)) continue;
+          G.drops.push({ id: ++G.id, s, born: G.t, t3: G.t, t2: G.t, die: G.t + need + 0.6, feast: true });
+          f.served++;
+        }
+      };
+    row(p.dir * near, near > 0 ? 50 : 70, 3);
+    row(-p.dir * near, near > 0 ? 70 : 50, 6);
   }
 
   /** One fixed 1/120 s tick. Real play, bots and __game.step all go through here. */
@@ -753,17 +1067,24 @@
     p.prev = p.s;
     G.modeT += dt;
     if (G.mode === 'play') {
+      const flat = G.hurtT < BACK;
+      G.hurtT += dt;
+      if (G.hurtT < STOP) return; // hit-stop: time itself stands still
       G.t += dt;
       p.sinceTap += dt;
-      G.heat = G.head + G.t + G.score * 0.1;
+      G.cool -= (G.cool * dt) / 18;
+      G.heat = heatNow();
       p.v = speedAt(G.heat);
-      p.s += p.dir * p.v * dt;
+      if (!flat) p.s += p.dir * p.v * dt;
+      else if (G.hurtT >= BACK) emit('back');
       p.lag += (p.s - p.lag) * dt;
       if (G.streakT > 0 && (G.streakT -= dt) <= 0) G.streak = 0;
       hazardsStep();
       if (G.mode !== 'play') return;
+      if (G.gone.length) G.gone = G.gone.filter(h => G.t < h.off + h.hold + 0.75);
       dropsStep();
-      director();
+      hourStep(dt);
+      if (!flat) director();
     } else if (G.mode === 'dead') {
       if (G.modeT > 0.13) {
         // hit-stop first, then the hand may lift
@@ -813,8 +1134,19 @@
       'Bu gece de dayı kazandı.',
       'Kardeşlerin izliyordu. Hâlâ gülüyorlar.',
       'Yarın gece yine bekleriz.',
-      'Sekiz saat uyku onun hakkı, şaplak senin.'
+      'Sekiz saat uyku onun hakkı, şaplak senin.',
+      'Canların bitti, dayının uykusu bitmedi.'
     ],
+    // for the hour he got to, 04:00 first; the first hour has none
+    hour: [
+      [],
+      ['Saat dörtte kim ayakta olur? Dayının eli.', 'Saat dört. Çatıdaki kedi bile acıdı.'],
+      ['Gün ağarıyordu, acele ettin.', 'Gün ağarıyordu, sen karardın.'],
+      ['Horoz öttü, sen sustun.', 'Horozdan önce sen susturuldun.'],
+      ['Güneşi gördün, kahvaltıyı göremedin.', 'Sabaha kadar dayandın, sabaha dayanamadın.']
+    ],
+    nights: n => [`${n} gecedir buradasın. Kira vermeyi düşün.`, `${n}. gece oldu, sana da bir yastık serelim.`, 'Misafir umduğunu değil, bulduğunu yer.'],
+    unlock: ['Öldün ama dolabın genişledi.', 'Can gitti, kıyafet geldi.', 'Dayı görmedi ama çok yakıştı.'],
     el: ['Beş parmak, bir sinek.', 'O elin altında ne işin vardı?', 'Şak! Temiz iş, itiraz yok.'],
     supur: ['Süpürüldün. Toz muamelesi gördün.', 'O oklar süs değildi.', 'Elin tersiyle uğurlandın.'],
     terlik: ['Bu evde terlik ıskalamaz.', 'Pat, pat, pat. Saymayı unuttun.', 'Terlik ayağa giyilir, sen boydan giydin.'],
@@ -845,6 +1177,11 @@
     greedy: ['Kıl payı, kıl payı, kıl kalmadı.', 'Kıl payına alıştın, kıl koptu.'],
     tenth: n => [`${n}. deneme. Dayı hâlâ dinç.`]
   };
+  /* What he mumbles after a hit that was not the last: by the lives that are left. */
+  const TAUNTS = { 2: ['Kaç canlı bu?', 'Tuttum mu?', 'Bir daha gel hele.'], 1: ['Kımıldama…', 'Az kaldı, az…', 'Bu sefer tamam.'], yenge: ['Hanım, tuttun mu?'] };
+  /* The small word under "Saat 04:00": what this hour has brought. */
+  const ARRIVALS = { terlik: 'Dikkat, terlik!', gazete: 'Gazete ve ilaç!', yenge: 'Yenge uyandı!' };
+  const hourNews = e => (e.tricks.length ? ARRIVALS[e.tricks[0]] : e.hour === 4 ? 'Sabah oldu!' : e.hour === 5 ? 'İkinci gece!' : e.hour % CLOCK.length ? '' : `${e.hour / CLOCK.length + 1}. gece!`);
   let lastLine = '';
   function pickLine() {
     const d = G.startBest - G.score,
@@ -852,16 +1189,20 @@
         const pool = a.filter(x => x !== lastLine);
         return pool.length ? pool[(Math.random() * pool.length) | 0] : a[0];
       };
+    const night = 1 + ((G.hour / CLOCK.length) | 0),
+      late = night > 1 && Math.random() < 0.6 ? LINES.nights(night) : LINES.hour[G.hour % CLOCK.length];
     let l;
-    if (G.record) l = one(LINES.record);
+    if (G.news.length) l = one(LINES.unlock); // short ones: the picture needs the room
+    else if (G.record) l = one(LINES.record);
     else if (G.startBest > 0 && d === 0) l = one(LINES.tie);
     else if (G.causeRun === 3) l = LINES.thrice[G.cause];
     else if (G.score === 0) l = one(LINES.zero);
     else if (G.startBest > 0 && d === 1) l = one(LINES.one);
-    else if (G.startBest > 9 && d <= 4) l = one(LINES.close);
+    else if (G.startBest > 9 && d <= Math.max(4, G.startBest * 0.04)) l = one(LINES.close);
     else if (G.causeRun >= 2 && Math.random() < 0.6 && lastLine !== LINES.again[G.cause]) l = LINES.again[G.cause];
     else if (G.runs % 10 === 0) l = one(LINES.tenth(G.runs));
     else if (G.streak >= 2) l = one(LINES.greedy);
+    else if (late.length && Math.random() < 0.5) l = one(late);
     else l = one(Math.random() < 0.45 ? LINES[G.cause] : LINES.any);
     lastLine = l;
     return l;
@@ -874,20 +1215,33 @@
   }
   /** One short sentence under the teasing line: how far it was from the record. */
   function pickMeta() {
-    const d = G.startBest - G.score;
+    const d = G.startBest - G.score,
+      left = G.phase === 'night' ? Math.ceil(hourLength() - G.phaseT) + 1 : 1; // seconds to the feast; the field needs one to clear
     if (G.record) return `Yeni rekor! Eskisi ${wasNumber(G.startBest)}.`;
-    if (G.startBest > 0) return d ? `Rekora ${d} puan kaldı.` : 'Bir puan daha yeterdi.';
-    return G.score ? 'İlk rekor cepte. Şimdi onu kır.' : 'Rekor henüz yok. Bir damla yeter.';
+    if (!G.startBest) return G.score ? 'İlk rekor cepte. Puanların birikiyor.' : 'Rekor henüz yok. Bir damla yeter.';
+    if (G.phase !== 'feast' && left < 7 && d > Math.max(4, G.startBest * 0.04)) return left > 1 ? `Ziyafete ${left} saniye kalmıştı!` : 'Ziyafet başlamak üzereydi!';
+    if (G.newHour) return `İlk kez ${hourName(G.hour)}!` + (G.hour < CLOCK.length ? ` Sırada: ${hourName(G.hour + 1)}` : '');
+    return d ? `Rekora ${d} puan kaldı.` : 'Bir puan daha yeterdi.';
   }
+  /** "05:00", then "2. gece" for the first hour of the second night, then "2. gece 04:00". */
+  const hourName = n => {
+    const night = 1 + ((n / CLOCK.length) | 0);
+    return night < 2 ? clockText(n) : `${night}. gece` + (n % CLOCK.length ? ' ' + clockText(n) : '');
+  };
+  /** And one word about the bank: what it will buy next. */
+  const goalLine = c => `${prizeName(c)} için ${c.at - G.total} puan daha`; // "more": every run adds to it
   /* What the man mumbles as the itch gets worse. */
   const MOODS = [
     { at: 10, say: 'Hmm…' },
-    { at: 25, say: 'Kaşındım…' },
-    { at: 45, say: 'Kim var orda?' },
-    { at: 70, say: 'Uyutmadın be!' },
-    { at: 110, say: 'YETER BE!' },
-    { at: 170, say: 'Işığı açın!' },
-    { at: 250, say: 'Taşınıyorum!' }
+    { at: 30, say: 'Kaşındım…' },
+    { at: 60, say: 'Kim var orda?' },
+    { at: 95, say: 'Uyutmadın be!' },
+    { at: 150, say: 'YETER BE!' },
+    { at: 230, say: 'Işığı açın!' },
+    { at: 340, say: 'Taşınıyorum!' },
+    { at: 500, say: 'Muhtarı arayın!' },
+    { at: 750, say: 'Valizim nerede?' },
+    { at: 1100, say: 'Sen kazandın…' }
   ];
 
   /* =====================================================================
@@ -1041,6 +1395,62 @@
       this.hiss('lowpass', 260, 130, 0.75, 0.32, 0.75, 5);
       this.hiss('lowpass', 420, 800, 0.4, 0.08, 1.6, 6); // back to snoring
     },
+    /** A hit with a life to spare: the same blow, but with a squeak instead of an end. */
+    ouch() {
+      this.hiss('bandpass', 2300, 520, 0.14, 0.5);
+      this.tone('sine', 190, 48, 0.2, 0.5);
+      this.tone('triangle', 1150, 310, 0.26, 0.13, 0.09);
+    },
+    /** He peels himself off: "boing". */
+    boing() {
+      this.tone('triangle', 170, 560, 0.15, 0.15);
+      this.tone('triangle', 560, 410, 0.14, 0.09, 0.14);
+    },
+    heart() {
+      for (const [d, v] of [
+        [0, 1],
+        [0.2, 0.7]
+      ]) {
+        this.tone('sine', 78, 46, 0.13, 0.32 * v, d);
+        this.tone('triangle', 150, 80, 0.07, 0.07 * v, d); // small loudspeakers hear only this one
+      }
+    },
+    /** A life comes home. */
+    life() {
+      [523, 784, 1047].forEach((f, i) => this.tone('triangle', f, f * 1.02, 0.16, 0.13, i * 0.07));
+    },
+    /** A darbuka plays for the feast, stroke by stroke: "D" in the middle of the skin, "T" on the rim. */
+    drum(c) {
+      if (c === 'D') this.tone('sine', 160, 66, 0.18, 0.34);
+      if (c === 'T') {
+        this.hiss('bandpass', 3000, 2100, 0.045, 0.16);
+        this.tone('triangle', 620, 470, 0.045, 0.07);
+      }
+    },
+    snore() {
+      this.hiss('lowpass', 250, 120, 0.8, 0.3, 0, 5);
+      this.hiss('lowpass', 420, 820, 0.45, 0.07, 0.95, 6);
+    },
+    /** Every drop of a feast is gone: up the scale in one breath, and a trill. */
+    allEaten() {
+      [0, 1, 4, 5, 7, 8, 10, 12, 10, 12].forEach((n, i) => this.tone('triangle', 587.3 * 2 ** (n / 12), 587.3 * 2 ** (n / 12), 0.12, 0.11, i * 0.04));
+    },
+    /** The clock on the wall is a cuckoo clock: "gu-guk". */
+    cuckoo(delay = 0) {
+      for (const [f, d] of [
+        [784, 0],
+        [622, 0.2]
+      ]) {
+        this.tone('sine', f, f * 0.985, 0.2, 0.2, delay + d);
+        this.tone('triangle', f, f * 0.985, 0.17, 0.07, delay + d);
+      }
+    },
+    /** Something new to wear. */
+    prize() {
+      [392, 523, 659, 784].forEach((f, i) => this.tone('triangle', f, f, 0.13, 0.13, i * 0.07));
+      for (const f of [523, 659, 1047]) this.tone('triangle', f, f, 0.7, 0.08, 0.3);
+      this.hiss('highpass', 5200, 8200, 0.5, 0.05, 0.3);
+    },
     /** Fresh drops in a row climb a hicaz scale from D5, one step each; stale ones just gulp. */
     bite(v, fresh) {
       const f = v < 3 ? [0, 430, 520][v] : 587.3 * 2 ** ([0, 1, 4, 5, 7, 8, 10, 12][Math.min(fresh, 8) - 1] / 12);
@@ -1048,6 +1458,12 @@
       this.tone('sine', f * 0.6, f, 0.06, 0.15);
       this.tone('triangle', f, f, 0.24, 0.15, 0.045);
       this.tone('sine', f * 2, f * 2, 0.16, 0.05, 0.045);
+    },
+    /** The feast runs up the same scale, octave after octave. */
+    feast(n) {
+      const f = 293.7 * 2 ** ((((n - 1) / 7) | 0) + [0, 1, 4, 5, 7, 8, 10][(n - 1) % 7] / 12);
+      this.tone('triangle', f, f, 0.2, 0.14);
+      this.tone('sine', f * 2, f * 2, 0.12, 0.05);
     },
     /** "Tüh": a streak is gone. */
     lost() {
@@ -1114,7 +1530,8 @@
     B: 0,
     back: null,
     bed: null,
-    moon: { x: 180, y: 60, r: 48 }
+    moon: { x: 180, y: 60, r: 48 },
+    clock: 60
   };
   const OVER = 14; // overscan so parallax and shake never show an edge
 
@@ -1158,9 +1575,12 @@
     };
     place($('score'), V.moon.x, V.moon.y);
     place($('best'), 95, V.moon.y);
-    place($('toast'), 180, 142 - 1.1 * Math.max(19, 16 / k)); // its lower edge stays above the wings
+    place($('toast'), 180, 139);
     place($('count'), 180, CY);
+    // the clock hangs level with the moon; on small phones a little lower, below the wardrobe button
+    V.clock = Math.max(V.moon.y - 4, V.ox < 48 ? V.T + Math.max(8 / k, safe) + 40 / k + 22 : 0);
     const half = Math.min(w / 2, 285 * k);
+    penSky();
     $('panel').style.cssText = `left:${w / 2 - half}px;right:${w / 2 - half}px;top:${Y(484)};bottom:0`;
     fitScore();
     V.back = layer(drawBack, true);
@@ -1264,62 +1684,251 @@
     drawRightSide(g);
   }
 
+  /* --- the sky in the window, one row per hour of the night. Everything in a row is a colour or a number, so any two
+     neighbours can be mixed. The disc behind the score is always pale and the figures dark: moon, sun or crescent.
+       sky, halo (around the disc), haze (a wider ring), glow1/glow2 (the light behind the roofs)
+       disc, rim (its shaded or lit edge), cx/cy/cr (centre, in moon radii, and size of the circle that leaves the rim over)
+       crater, star, ray, cloud, bird, cat, cock: how much of each there is, 0..1
+       town, lamp (its windows), day: 1 when dark letters read better on this sky than pale ones */
+  const NIGHT = {
+    sky: C.deep,
+    haze: C.deep,
+    halo: C.deep2,
+    glow1: C.deep,
+    glow2: C.deep,
+    disc: C.moon,
+    rim: C.moonD,
+    cx: -0.09,
+    cy: -0.07,
+    cr: 1,
+    crater: 1,
+    star: 1,
+    ray: 0,
+    cloud: 0,
+    bird: 0,
+    cat: 0,
+    cock: 0,
+    town: C.ink,
+    lamp: C.moon,
+    day: 0
+  };
+  const FOUR = { ...NIGHT, sky: '#265D50', haze: '#2A6558', halo: C.mid, glow1: '#2F6E5E', glow2: '#3C8069', star: 0.75, cat: 1 };
+  const FIVE = {
+    ...NIGHT,
+    sky: '#33705F',
+    haze: '#397865',
+    halo: '#40806B',
+    glow1: '#DB9A7C',
+    glow2: C.skin,
+    disc: '#FFEDBF',
+    rim: '#F3D592',
+    star: 0.35,
+    town: '#17382F'
+  };
+  const SIX = {
+    ...NIGHT,
+    sky: '#F2A98A',
+    haze: '#F9BC98',
+    halo: C.skinL,
+    glow1: C.skinL,
+    glow2: C.moon,
+    disc: '#FFD978',
+    rim: C.glow,
+    crater: 0,
+    star: 0,
+    cock: 1,
+    town: C.deep,
+    day: 1
+  };
+  const SEVEN = {
+    ...SIX,
+    sky: C.sage,
+    haze: '#B7D7BC',
+    halo: C.mintD,
+    glow1: '#B7D7BC',
+    glow2: C.mintD,
+    disc: C.moon,
+    rim: C.moonD,
+    ray: 1,
+    cloud: 1,
+    bird: 1,
+    cock: 0,
+    town: C.mid,
+    lamp: C.deep2
+  };
+  /* The second night has a crescent and a bluer dark; the sun of its morning is the same old sun. */
+  const CRESCENT = { disc: '#B9CFC0', rim: C.moon, cx: 0.3, cy: -0.12, cr: 0.98, crater: 0 };
+  const SKIES = [
+    NIGHT,
+    FOUR,
+    FIVE,
+    SIX,
+    SEVEN,
+    { ...NIGHT, ...CRESCENT, sky: '#1A3F4C', haze: '#1D4553', halo: '#234E5D', glow1: '#1D4553', glow2: '#234E5D', town: '#0F2630' },
+    { ...FOUR, ...CRESCENT, sky: '#265563', haze: '#2A5C6B', halo: '#33697A', glow1: '#2F6474', glow2: '#3D7686', town: '#122C36' },
+    { ...FIVE, ...CRESCENT, sky: '#356A74', haze: '#3B727C', halo: '#427B86', town: '#16353D' },
+    SIX,
+    SEVEN
+  ];
+  /** The sky at "pos" hours after 03:00; fractions lie between two rows, and the second night repeats for ever. */
+  function skyAt(pos) {
+    const row = n => SKIES[n < 5 ? n : 5 + (n % 5)],
+      i = Math.floor(pos),
+      k = pos - i,
+      a = row(i),
+      b = row(i + 1);
+    if (!k) return a;
+    const s = {};
+    for (const n in a) s[n] = typeof a[n] === 'number' ? lerp(a[n], b[n], k) : a[n] === b[n] ? a[n] : mixer(a[n], b[n])(k);
+    return s;
+  }
+  let sky = SKIES[0],
+    skyPos = 0;
+  /** Call it every frame with the hour, fractions included. It paints the window again only when the picture would
+      change visibly (24 steps from one hour to the next), and then only the window: the rest of the wall is left alone. */
+  function setSky(pos) {
+    pos = Math.round(pos * 24) / 24;
+    if (pos === skyPos) return;
+    skyPos = pos;
+    sky = skyAt(pos);
+    if (V.back) paintSky(V.back.getContext('2d')); // the layer keeps its scale
+    penSky();
+  }
+  /** The letters on the sky change sides when it gets light. */
+  const penSky = () => ($('best').style.color = sky.day > 0.3 ? C.ink : C.mint);
+
   function drawWindow(g) {
-    const w = V.win,
-      m = V.moon;
+    const w = V.win;
     rr(g, w.x - 9, w.y - 9 + 5, w.w + 23, w.h + 18, 10);
     fill(g, C.trim); // cast shadow, away from the lamp
     rr(g, w.x - 9, w.y - 9, w.w + 18, w.h + 18, 10);
     fill(g, C.mint);
     rr(g, w.x - 9, w.y + w.h, w.w + 18, 9, 4);
     fill(g, C.mintD);
+    paintSky(g);
+  }
+  function paintSky(g) {
+    const w = V.win,
+      m = V.moon,
+      s = sky,
+      y = w.y + w.h,
+      low = w.h > 130 ? 1 : 0.62;
     g.save();
-    rr(g, w.x, w.y, w.w, w.h, 5);
+    g.beginPath();
+    g.rect(w.x - 2, w.y - 2, w.w + 4, w.h + 3);
     g.clip();
-    g.fillStyle = C.deep;
-    g.fillRect(w.x, w.y, w.w, w.h);
+    g.fillStyle = s.sky;
+    g.fillRect(w.x - 2, w.y - 2, w.w + 4, w.h + 4);
+    circ(g, m.x, m.y, m.r * 2);
+    fill(g, s.haze);
+    // first light behind the roofs, in two flat steps
+    oval(g, 196, y + 4, 176, 66 * low);
+    fill(g, s.glow1);
     circ(g, m.x, m.y, m.r * 1.5);
-    fill(g, C.deep2);
-    // stars, kept away from the "Rekor" label
-    const star = (x, y, r) => {
+    fill(g, s.halo);
+    oval(g, 208, y + 4, 128, 47 * low);
+    fill(g, s.glow2);
+    // stars, kept away from the "Rekor" label and the lives
+    const star = (x, y, r, from = 0) => {
+      const q = r * clamp((s.star - from) * 4, 0, 1); // the faint ones go first
+      if (q < 0.4) return;
       g.beginPath();
-      g.moveTo(x, y - r);
-      g.quadraticCurveTo(x, y, x + r, y);
-      g.quadraticCurveTo(x, y, x, y + r);
-      g.quadraticCurveTo(x, y, x - r, y);
-      g.quadraticCurveTo(x, y, x, y - r);
+      g.moveTo(x, y - q);
+      g.quadraticCurveTo(x, y, x + q, y);
+      g.quadraticCurveTo(x, y, x, y + q);
+      g.quadraticCurveTo(x, y, x - q, y);
+      g.quadraticCurveTo(x, y, x, y - q);
       fill(g, C.moon);
     };
     star(258, m.y - 30, 6);
-    star(284, m.y - 2, 4);
-    star(246, m.y + 24, 3.5);
-    star(72, m.y - 34, 4.5);
+    star(286, m.y - 22, 4, 0.5);
+    star(250, m.y + 26, 3.5, 0.7);
+    star(72, m.y - 34, 4.5, 0.2);
     if (w.h > 150) {
       star(110, w.y + 24, 5);
-      star(230, w.y + 18, 4);
-      star(280, w.y + 40, 3);
+      star(230, w.y + 18, 4, 0.5);
+      star(280, w.y + 40, 3, 0.7);
     }
-    drawMoon(g, C.moon, C.moonD);
+    g.lineCap = g.lineJoin = 'round';
+    drawRays(g, s.disc);
+    const cloud = (x, y, k) => {
+      const d = (1 - s.cloud) * (x < 180 ? -90 : 90) * k; // they drift in from the sides
+      g.beginPath();
+      for (const [cx, cy, r] of [
+        [-15, -4, 7],
+        [-5, -9, 10],
+        [8, -7, 8.5],
+        [17, -3.5, 6]
+      ]) {
+        g.moveTo(x + d + (cx + r) * k, y + cy * k);
+        g.arc(x + d + cx * k, y + cy * k, r * k, 0, TAU);
+      }
+      g.rect(x + d - 17 * k, y - 8 * k, 35 * k, 11 * k);
+      fill(g, C.cream);
+    };
+    if (s.cloud > 0.02) {
+      const top = w.h > 150;
+      cloud(top ? 92 : 84, w.y + (top ? 34 : 17), top ? 1 : 0.62);
+      cloud(272, w.y + (top ? 30 : 16), top ? 0.85 : 0.6);
+      if (top) cloud(268, y - 50, 0.7);
+    }
+    if (s.bird > 0.02) {
+      const gull = (x, y, r) => {
+        g.beginPath();
+        g.moveTo(x - r, y - r * 0.45);
+        g.quadraticCurveTo(x - r * 0.4, y - r * 0.8, x, y);
+        g.quadraticCurveTo(x + r * 0.4, y - r * 0.8, x + r, y - r * 0.45);
+        g.globalAlpha = s.bird;
+        stroke(g, s.town, 1.8);
+        g.globalAlpha = 1;
+      };
+      gull(243, w.y + 19 * low, 6 * low);
+      gull(230, w.y + 13 * low, 4 * low);
+      if (w.h > 150) gull(74, y - 62, 5);
+    }
+    drawMoon(g, s.disc, s.rim);
     drawTown(g);
     g.restore();
+    // the inner edge of the frame and the sill go over it, or a hairline of every older sky would stay behind
+    rr(g, w.x, w.y, w.w, w.h, 5);
+    g.rect(w.x - 4, w.y - 4, w.w + 8, w.h + 5.5);
+    g.fillStyle = C.mint;
+    g.fill('evenodd');
+    g.fillStyle = C.mintD;
+    g.fillRect(w.x - 4, y, w.w + 8, 4);
+  }
+  /** Blunt rays around the sun; short on the left and right, where the words and the lives are. */
+  function drawRays(g, col) {
+    const m = V.moon;
+    if (sky.ray < 0.05) return;
+    g.fillStyle = col;
+    for (let i = 0; i < 16; i++) {
+      const a = ((i + 0.5) / 16) * TAU,
+        r0 = m.r * 1.07,
+        r1 = r0 + m.r * 0.19 * sky.ray * (Math.abs(Math.cos(a)) > 0.8 ? 0.5 : 1),
+        at = (r, d) => [m.x + Math.cos(a + d) * r, m.y + Math.sin(a + d) * r];
+      poly(g, ...at(r0, -0.09), ...at(r1, -0.045), ...at(r1, 0.045), ...at(r0, 0.09));
+      g.fill();
+    }
   }
   function drawMoon(g, col, dark) {
-    const m = V.moon;
+    const m = V.moon,
+      s = sky;
     circ(g, m.x, m.y, m.r);
     fill(g, col);
     g.save();
-    g.clip(); // shadow side and rim craters
+    g.clip(); // the rim and its craters
     g.beginPath();
     g.rect(m.x - 99, m.y - 99, 198, 198);
-    g.arc(m.x - 5, m.y - 4, m.r, 0, TAU, true);
+    g.arc(m.x + s.cx * m.r, m.y + s.cy * m.r, m.r * s.cr, 0, TAU, true);
     fill(g, dark);
-    circ(g, m.x - m.r * 0.78, m.y - m.r * 0.34, m.r * 0.15);
+    circ(g, m.x - m.r * 0.78, m.y - m.r * 0.34, m.r * 0.15 * s.crater);
     fill(g, dark);
-    circ(g, m.x + m.r * 0.2, m.y + m.r * 0.86, m.r * 0.16);
+    circ(g, m.x + m.r * 0.2, m.y + m.r * 0.86, m.r * 0.16 * s.crater);
     fill(g, dark);
     g.restore();
   }
-  /** The record is broken: the moon turns to blood until the next run. Drawn over the cached wall. */
+  /** The record is broken: the moon, or the sun, turns to blood until the next run. Drawn over the cached wall. */
   function drawBloodMoon() {
     const g = ctx,
       w = V.win,
@@ -1329,16 +1938,17 @@
     g.beginPath();
     g.rect(w.x, w.y, w.w, w.h);
     g.clip();
-    g.globalAlpha = 0.3 * bloodK;
+    g.globalAlpha = lerp(0.3, 0.55, sky.day) * (1 - sky.ray) * bloodK; // by day the ring needs more to show
     circ(g, m.x, m.y, m.r * (1.12 + 0.03 * Math.sin(vt * 2.2)));
-    fill(g, C.blood);
+    fill(g, sky.day > 0.5 ? C.bloodD : C.blood);
     g.globalAlpha = bloodK;
+    drawRays(g, C.blood);
     drawMoon(g, C.blood, C.bloodD);
     g.globalAlpha = 1;
     drawTown(g);
     g.restore();
   }
-  /** Rooftops with a dome, two minarets and people who are also awake. */
+  /** Rooftops with a dome, two minarets and people who are also awake; a cat at four, a cock at six. */
   function drawTown(g) {
     const w = V.win,
       y = w.y + w.h,
@@ -1379,8 +1989,8 @@
     ])
       g.lineTo(px, y - py * q);
     g.closePath();
-    fill(g, C.ink);
-    g.fillStyle = C.moon;
+    fill(g, sky.town);
+    g.fillStyle = sky.lamp;
     for (const [px, py] of [
       [92, 15],
       [153, 16],
@@ -1390,6 +2000,139 @@
       [282, 12]
     ])
       g.fillRect(px, y - py * q, 5, 6 * q);
+    // they come up from behind the roofs
+    const guest = (x, py, k, draw) => {
+      if (k < 0.02) return;
+      g.save();
+      g.beginPath();
+      g.rect(x - 14, y - (py + 30) * q, 28, 30 * q + 0.5);
+      g.clip();
+      g.translate(x, y - py * q + (1 - k) * 20 * q);
+      g.scale(q, q);
+      draw();
+      g.restore();
+    };
+    guest(287, 18, sky.cat, () => {
+      oval(g, 1, -5, 5, 6);
+      fill(g, sky.town);
+      circ(g, -2, -12.5, 4.6);
+      fill(g, sky.town);
+      poly(g, -6.4, -13.5, -6, -19.5, -2.4, -16);
+      fill(g, sky.town);
+      poly(g, 2.4, -13.5, 2, -19.5, -1.6, -16);
+      fill(g, sky.town);
+      g.beginPath();
+      g.moveTo(4, -2);
+      g.quadraticCurveTo(12, -2, 9.5, -11);
+      stroke(g, sky.town, 2.4);
+      for (const x of [-4, -0.2]) {
+        circ(g, x, -12.6, 1.05);
+        fill(g, C.moon);
+      }
+    });
+    guest(254, 30, sky.cock, () => {
+      g.beginPath();
+      g.moveTo(-6, -17);
+      g.bezierCurveTo(-1, -21, 1, -12, 3, -10);
+      g.bezierCurveTo(5, -10, 5, -15, 9, -17);
+      g.bezierCurveTo(12, -12, 10, -3, 2, -3);
+      g.bezierCurveTo(-5, -3, -6, -9, -5.6, -14);
+      g.closePath();
+      fill(g, sky.town);
+      line(g, 0, -4, 0, 1);
+      stroke(g, sky.town, 1.5);
+      line(g, 3, -4, 3, 1);
+      stroke(g, sky.town, 1.5);
+      poly(g, -5.6, -17.2, -10.5, -17.6, -5.6, -14.6);
+      fill(g, C.wall);
+      g.beginPath();
+      for (const [x, y, r] of [
+        [-5, -20, 1.7],
+        [-2.8, -20.6, 1.8],
+        [-0.9, -19, 1.6],
+        [-6, -12.6, 1.6]
+      ]) {
+        g.moveTo(x + r, y);
+        g.arc(x, y, r, 0, TAU);
+      }
+      fill(g, C.red);
+    });
+  }
+
+  /* --- the three lives: a tiny mosquito each, and a blot for a lost one. Clear from 14 pixels upwards on every sky. */
+  function lifeIcon(g, x, y, size, alive) {
+    g.save();
+    g.translate(x, y);
+    g.scale(size / 20, size / 20);
+    g.lineCap = g.lineJoin = 'round';
+    if (alive) {
+      for (const o of [C.cream, null]) {
+        const e = o ? 3.6 : 0,
+          part = col => {
+            fill(g, o || col);
+            if (o) stroke(g, o, e);
+          };
+        oval(g, -3.4, -3.8, 3.4, 5.2, -0.55); // one wing says it all
+        part('#fff');
+        if (!o) stroke(g, C.ink, 1.3);
+        oval(g, -4, 3.6, 4.6, 3.2, -0.3);
+        part(C.red);
+        line(g, 5, 3, 8.2, 6.6);
+        stroke(g, o || C.ink, 2 + e);
+        circ(g, 2.6, 1.4, 5);
+        part(C.ink);
+      }
+      circ(g, 3.9, 0.3, 3);
+      fill(g, '#fff');
+      circ(g, 4.8, 0.5, 1.5);
+      fill(g, C.ink);
+    } else {
+      g.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * TAU + 0.3,
+          r = i % 2 ? 4 : 7.4 + ((i * 7) % 5) * 0.35;
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r + 0.4);
+      }
+      g.closePath();
+      stroke(g, C.cream, 4.6);
+      stroke(g, C.redD, 1.6);
+      fill(g, C.redD);
+      for (const s of [-1, 1]) {
+        line(g, s * 2.3, -1.9, -s * 2.3, 2.7);
+        stroke(g, C.cream, 1.8);
+      }
+    }
+    g.restore();
+  }
+  /** Where life number i stands: in a row between the moon and the frame, level with the record. On phones held
+      sideways a row would be too small to read, so there the last one stands on the shoulders of the others. */
+  function lifeSpot(i) {
+    const a = V.moon.x + V.moon.r + 3,
+      room = V.win.x + V.win.w - 2 - a,
+      gap = room / LIVES,
+      row = Math.min(gap - 0.5, 20);
+    if (row * V.k > 14.5) return { x: a + gap * (i + 0.5), y: V.moon.y, size: row };
+    const size = Math.min(room / 2 - 2, 16 / V.k);
+    return { x: a + room / 2 + [0, -0.53, 0.53][i] * size, y: V.moon.y + (i ? 0.42 : -0.58) * size, size };
+  }
+  /** Losing one and winning one back are events; the last one beats like a heart, and the window frame with it. */
+  function drawLives() {
+    const g = ctx,
+      w = V.win;
+    if (H.pulse > 0.01) {
+      rr(g, w.x - 4.5, w.y - 4.5, w.w + 9, w.h + 9, 7);
+      g.globalAlpha = Math.min(1, H.pulse) * 0.75;
+      stroke(g, C.red, 9);
+      g.globalAlpha = 1;
+    }
+    for (let i = 0; i < LIVES; i++) {
+      const p = lifeSpot(i),
+        alive = i < H.shown;
+      let k = 1;
+      if (i === H.shown) k += 1.1 * Math.exp(-H.lost * 7); // just splattered
+      else if (i === H.shown - 1) k += 0.9 * Math.exp(-H.won * 6) + (H.shown === 1 ? 0.3 * H.pulse : 0);
+      lifeIcon(g, p.x, p.y, p.size * k, alive);
+    }
   }
 
   function drawLeftSide(g, lx, ly) {
@@ -1929,14 +2672,24 @@
     say: '',
     sayT: 0,
     mood: 0,
+    taunt: '', // what he will mumble once the word about the lives is gone
+    deep: 0, // 1 in the deep sleep of a feast
+    snores: 0, // how many there were in this feast
     bubble: 1
   };
+  const H = { shown: LIVES, lost: 9, won: 9, beat: 0, pulse: 0 }; // the lives in the window; lost, won: seconds since then
   const M = { face: 1, sq: 0, sqV: 0, tilt: 0, grin: 0, fear: 0, red: 0, full: 0, trail: [] }; // the mosquito
   const fx = []; // particles
   let vt = 0,
     shake = 0,
     panelK = 1,
     bloodK = 0, // 1 once the record is broken
+    dawn = 0, // the hour the sky shows, fractions included
+    clockAt = 180, // the minute the clock on the wall shows
+    ring = 9, // seconds since it struck
+    party = 0, // the track is a string of lights during a feast; they begin to glimmer a little before
+    drumbeat = -1,
+    prize = null, // costumes won by the run that just ended, until the bar is full and they are shown
     tuck = { L: 1, R: 1 };
   const add = o => {
     if (fx.length < 170) fx.push(Object.assign({ t: 0, life: 1, vx: 0, vy: 0, g: 0, rot: 0, vr: 0 }, o));
@@ -1956,6 +2709,38 @@
     add({ k: 'text', x, y, vy: y < 260 ? 12 : -46, str, col, size, life: 0.95 });
   };
 
+  /* One sign at a time on his forehead, between the hair and the brows: nothing you need to see is ever there. */
+  let sign = null; // { big, sub, col, t, life, hop, next: what hangs there afterwards, as hang() takes it }
+  function hang(big, sub, col, life) {
+    sign = { big, sub, col, life, t: 0, hop: 0, next: null };
+    F.sayT = Math.min(F.sayT, 0.1);
+  }
+  /** The red label under the window. */
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+  function confetti(x, y, n, up = 170) {
+    for (let i = 0; i < (calm ? n / 4 : n); i++)
+      add({
+        k: 'bit',
+        x: x + rand(-50, 50),
+        y: y + rand(-15, 15),
+        vx: rand(-150, 150),
+        vy: rand(-up, 40),
+        g: 260,
+        r: rand(4, 7),
+        rot: rand(0, 6),
+        vr: rand(-9, 9),
+        col: [C.red, C.moon, C.mid, C.mint][i % 4],
+        life: rand(1, 1.7)
+      });
+  }
+  const any = a => a[(Math.random() * a.length) | 0];
+
   emit = (type, e = {}) => {
     const p = TRACK.at(e.s !== undefined ? e.s : G.p.s),
       live = !manual;
@@ -1973,6 +2758,14 @@
         fx.length = 0;
         F.eyeL = F.eyeR = 0;
         $('toast').classList.remove('show');
+        sign = null;
+        F.taunt = '';
+        F.anger = F.deep = 0;
+        H.shown = LIVES;
+        H.lost = H.won = 9;
+        if (prize) toast(prizeLine()); // he was too quick to see it
+        prize = null;
+        wardrobe();
         setScore();
         showBest();
         if (live) audio.tone('triangle', 330, 660, 0.12, 0.12);
@@ -1987,18 +2780,76 @@
       case 'bite': {
         if (F.bites.length > 17) F.bites.shift();
         F.bites.push({ x: (p.x - CX) * 0.755, y: (p.y - CY) * 0.755, k: 0, kv: 0 });
-        F.twitch = 1;
-        F.bubble = 0;
+        F.twitch = e.feast ? 0.3 : 1; // now he would sleep through anything
+        if (!e.feast) F.bubble = 0;
         M.grin = 0.5;
         M.red = 1;
         M.sqV += 7;
         M.full = clamp(G.score / 60, 0, 1);
         burst(p.x, p.y, 5 + e.value * 2, C.red, 120, 4.5);
-        floatText(p.x - p.nx * 34, p.y - p.ny * 30 - 6, '+' + e.n, C.red, e.fresh ? 24 + 3 * Math.min(e.fresh, 4) : 20);
-        if (live) audio.bite(e.value, e.fresh);
+        if (!e.feast) floatText(p.x - p.nx * 34, p.y - p.ny * 30 - 6, '+' + e.n, C.red, e.fresh ? 24 + 3 * Math.min(e.fresh, 4) : 20);
+        else if (sign) {
+          sign.sub = '+' + e.feast * e.n; // one number that grows, instead of a cloud of small ones
+          sign.hop = 1;
+        }
+        if (live) e.feast ? audio.feast(e.feast) : audio.bite(e.value, e.fresh);
         if (live && e.lost > 1) audio.lost();
         break;
       }
+      case 'hurt': {
+        const side = e.h.side * 84; // the noise is written next to the hand, and never on his forehead
+        shake = 11;
+        if (e.kind !== 'ilac') burst(p.x, p.y, 12, C.red, 210, 5, 0.5);
+        for (const f of fx) if (f.k === 'text') f.life = Math.min(f.life, f.t + 0.1);
+        add({ k: 'noise', x: clamp(p.x - side, V.L + 62, V.R - 62), y: p.y < 290 ? Math.min(p.y, 192) : p.y, str: NOISE[e.kind], life: 0.62, rot: side > 0 ? -0.14 : 0.14 });
+        hang(e.lives > 1 ? `${e.lives} can kaldı` : 'Son can!', '', e.lives > 1 ? C.ink : C.red, 1.15);
+        F.taunt = any(TAUNTS[e.kind] || TAUNTS[e.lives]);
+        loseLife(e.lives);
+        if (live) e.kind === 'ilac' ? audio.tone('triangle', 760, 240, 0.4, 0.16) : audio.ouch();
+        break;
+      }
+      case 'back':
+        M.sqV += 12;
+        for (let i = 0; i < 5; i++) add({ k: 'dot', x: p.x, y: p.y + 6, vx: rand(-70, 70), vy: rand(-20, 60), r: rand(3, 5), col: C.cream, life: 0.35 });
+        if (live) audio.boing();
+        break;
+      case 'feast':
+        hang('Ziyafet!', '', C.red, 99);
+        drumbeat = -1;
+        F.snores = 0;
+        confetti(CX, V.T + 6, 18, 0);
+        break;
+      case 'feastEnd':
+        sign = null;
+        if (e.bonus) {
+          hang('+' + e.bonus, 'Silip süpürdün!', C.red, 0.9);
+          confetti(p.x, p.y, 26);
+          M.grin = 1.6;
+          if (live) audio.allEaten();
+        }
+        break;
+      case 'hour':
+        // the party is over: lights off, the clock strikes, his bubble bursts, and only then the first hand comes
+        if (sign) sign.next = ['Saat ' + e.text, hourNews(e), C.ink, 1.5];
+        else hang('Saat ' + e.text, hourNews(e), C.ink, 1.9);
+        ring = 0;
+        F.twitch = 1;
+        if (F.bubble > 0.3) burst(CX + 42, CY + 44, 7, C.mint, 90, 4, 0.4);
+        F.bubble = 0;
+        for (let i = 0; i < 8; i++) add({ k: 'ray', x: 25, y: V.clock, a: (i / 8) * TAU, r: 25, len: 9, col: C.ink, life: 0.45 });
+        if (e.life) {
+          if (calm) winLife();
+          else add({ k: 'life', x: p.x, y: p.y, i: G.lives - 1, life: 1, done: winLife });
+        }
+        if (live) audio.cuckoo(0.42);
+        break;
+      case 'unlock':
+        prize = e.ids;
+        break;
+      case 'dress':
+        M.sqV -= 8;
+        wardrobe();
+        break;
       case 'dry':
         burst(p.x, p.y, 4, C.redD, 30, 3);
         if (live && e.lost > 1) audio.lost();
@@ -2007,23 +2858,8 @@
         setScore(true);
         break;
       case 'record':
-        $('toast').classList.remove('show');
-        void $('toast').offsetWidth;
-        $('toast').classList.add('show');
-        for (let i = 0; i < (calm ? 8 : 30); i++)
-          add({
-            k: 'bit',
-            x: V.moon.x + rand(-50, 50),
-            y: V.moon.y + rand(10, 40),
-            vx: rand(-150, 150),
-            vy: rand(-170, 40),
-            g: 260,
-            r: rand(4, 7),
-            rot: rand(0, 6),
-            vr: rand(-9, 9),
-            col: [C.red, C.moon, C.mid, C.mint][i % 4],
-            life: rand(1, 1.7)
-          });
+        toast('Yeni rekor!');
+        confetti(V.moon.x, V.moon.y + 25, 30);
         if (live) audio.record();
         break;
       case 'land': {
@@ -2071,10 +2907,13 @@
         F.say = '';
         F.sayT = 0;
         for (const f of fx) if (f.k === 'text') f.life = Math.min(f.life, f.t + 0.12); // nothing floats over the picture
+        sign = null;
+        loseLife(0);
         const gas = e.h.kind === 'ilac';
         if (!gas) burst(p.x, p.y, 20, C.red, 260, 7, 0.6);
         $('deadLine').textContent = pickLine();
         $('deadMeta').textContent = pickMeta();
+        fillGoal();
         if (live) {
           gas ? (audio.tone('triangle', 500, 70, 0.7, 0.16), audio.splat()) : audio.splat();
         }
@@ -2098,9 +2937,77 @@
     F.sqV += v;
   };
 
+  const NOISE = { el: 'ŞAK!', supur: 'VUŞŞ!', terlik: 'PAT!', gazete: 'ŞRAK!', ilac: 'ÖHÖ!', yenge: 'ŞAK!' };
+  function loseLife(left) {
+    for (let i = fx.length - 1; i >= 0; i--) if (fx[i].k === 'life') fx.splice(i, 1);
+    const q = lifeSpot(left);
+    H.shown = left;
+    H.lost = H.beat = 0;
+    burst(q.x, q.y, 9, C.red, 130, 3.5, 0.45);
+  }
+  function winLife() {
+    H.shown = G.lives;
+    H.won = 0;
+    const q = lifeSpot(H.shown - 1);
+    burst(q.x, q.y, 8, C.moon, 110, 3, 0.5);
+    if (!manual) audio.life();
+  }
+
+  // --- the wardrobe on the page: the button in the corner, the bar under the result
+  const costumeOf = id => COSTUMES.find(c => c.id === id) || null;
+  const prizeName = c => (c.n > PRICES.length ? `${c.n - PRICES.length + 1}. ${costumeOf(c.id).name.toLowerCase()}` : costumeOf(c.id).name); // "Altın taç", "2. altın taç"
+  const prizeLine = () => (prize.length > 1 ? `${prize.length} yeni kıyafet birden!` : `Yeni kıyafet: ${prizeName(prizeNo(G.told)).replace(/ /g, '\u00a0')}!`); // the name stays in one row
+  /** Dresses him in what he has chosen. What he has just won stays a secret until the bar is full. */
+  function wardrobe() {
+    const b = $('dress');
+    b.classList.toggle('on', !!view.panel && G.told > (prize ? prize.length : 0));
+    if (prize) return;
+    outfit = costumeOf(G.costume);
+    b.setAttribute('aria-label', 'Kıyafet değiştir, üstündeki: ' + (outfit ? outfit.name : 'yok'));
+    paintIcon(b.firstElementChild, outfit);
+  }
+  /** The bar runs from where the bank stood before this run to where it stands now. */
+  function fillGoal() {
+    const to = prize ? prizeNo(G.told) : nextCostume(),
+      share = n => clamp((n - to.from) / (to.at - to.from), 0, 1),
+      bar = $('bar').firstElementChild.style;
+    $('goal').className = '';
+    bar.setProperty('--from', share(G.total - G.score).toFixed(3));
+    bar.setProperty('--to', share(G.total).toFixed(3));
+    $('goalText').textContent = prize ? prizeName(to) : goalLine(to);
+    paintIcon($('goalIcon'), costumeOf(to.id), true);
+  }
+  /** The bar is full: he puts it on. */
+  function unwrap() {
+    $('goalText').textContent = prizeLine();
+    $('goal').className = 'got';
+    prize = null;
+    wardrobe();
+    M.sqV -= 14;
+    confetti(CX, 478, 34, 330);
+    if (!manual) audio.prize();
+  }
+  /** Alive and proud in his new clothes, next to the good news; whatever he puts on meanwhile. */
+  function paintPortrait() {
+    const el = $('goalIcon'),
+      n = Math.round(el.clientWidth * Math.min(3, V.dpr)),
+      g = el.getContext('2d'),
+      z = n / 96;
+    if (el.width !== n) el.width = el.height = n;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, n, n);
+    g.setTransform(z, 0, 0, z, n / 2 + 4 * z, n / 2 + (13 + (calm ? 0 : Math.sin(vt * 6) * 2.5)) * z);
+    M.grin = 1;
+    const worn = outfit;
+    outfit = costumeOf(G.news[G.news.length - 1]);
+    drawHero(g, Math.sin(vt * 95));
+    outfit = worn;
+  }
+
   function show(which) {
     for (const id of ['menu', 'dead', 'paused']) $('v-' + id).classList.toggle('on', id === which);
     view.panel = which;
+    wardrobe();
   }
   const view = { panel: 'menu' };
   function setScore(pop) {
@@ -2137,13 +3044,17 @@
     // face
     const dead = G.mode === 'dead',
       play = G.mode === 'play' || G.mode === 'paused',
-      sc = play ? G.score : 0;
-    F.anger = ease(F.anger, play ? clamp((sc - 6) / 90, 0, 1) : 0, dead ? 6 : 2);
-    F.eyeR = ease(F.eyeR, sc >= 25 ? clamp(0.45 + (sc - 25) / 60, 0, 0.92) : F.twitch > 0.6 && sc > 9 ? 0.3 : 0, 7);
-    F.eyeL = ease(F.eyeL, sc >= 45 ? clamp(0.4 + (sc - 45) / 70, 0, 0.92) : 0, 7);
-    F.smile = ease(F.smile, dead && G.modeT > 0.3 ? 1 : 0, 8);
+      sc = play ? G.score : 0,
+      feast = play && G.phase === 'feast',
+      proud = play && G.hurtT < 1.25, // he got you: a grin in his sleep
+      dozing = feast || proud || (play && G.hour > 0 && G.phase === 'night' && G.phaseT < 1.2);
+    F.deep = ease(F.deep, feast ? 1 : 0, feast ? 3.5 : 9);
+    F.anger = ease(F.anger, play && !feast ? clamp((sc - 8) / 190, 0, 1) : 0, dead ? 6 : feast ? 4 : 0.8); // after a feast it takes him a while
+    F.eyeR = ease(F.eyeR, dozing ? 0 : sc >= 40 ? clamp(0.45 + (sc - 40) / 140, 0, 0.92) : F.twitch > 0.6 && sc > 9 ? 0.3 : 0, 7);
+    F.eyeL = ease(F.eyeL, sc >= 80 && !dozing ? clamp(0.4 + (sc - 80) / 150, 0, 0.92) : 0, 7);
+    F.smile = ease(F.smile, proud || (dead && G.modeT > 0.3) ? 1 : 0, 8);
     F.twitch = ease(F.twitch, 0, 5);
-    F.bubble = Math.min(1, F.bubble + dt * (sc < 10 ? 0.35 : -1));
+    F.bubble = Math.min(1, F.bubble + dt * (feast ? 1.4 : sc < 10 ? 0.35 : -1));
     if (F.bubble < 0) F.bubble = 0;
     spring(F, 'sq', 'sqV', 420, 17, soft);
     for (const b of F.bites) {
@@ -2151,13 +3062,52 @@
       b.k += b.kv * soft;
     }
     F.sayT -= dt;
-    if (G.mode === 'play') {
-      const m = MOODS[F.mood];
-      if (m && sc >= m.at) {
-        F.say = m.say;
+    if (sign && G.mode !== 'paused' && (sign.t += dt) > sign.life) sign.next ? hang(...sign.next) : (sign = null);
+    if (sign) sign.hop = ease(sign.hop, 0, 10);
+    if (F.taunt && G.hurtT > 1.3) {
+      if (!sign && G.mode === 'play') {
+        F.say = F.taunt;
         F.sayT = 1.7;
-        F.mood++;
       }
+      F.taunt = '';
+    }
+    if (G.mode === 'play' && !dozing && !sign && F.sayT <= 0)
+      while (F.mood < MOODS.length && sc >= MOODS[F.mood].at) {
+        F.say = MOODS[F.mood++].say;
+        F.sayT = 1.7;
+      }
+
+    // the night goes by: the sky brightens during a feast, the clock follows, a string of lights goes on
+    const hour = G.mode === 'menu' ? 0 : G.hour + (feast ? clamp(G.phaseT / FEAST, 0, 1) : 0),
+      minute = G.mode === 'menu' ? 180 : clockTime() + 720 * ((G.hour / CLOCK.length) | 0);
+    dawn = hour < dawn ? hour : Math.min(hour, dawn + dt * 0.6);
+    setSky(dawn);
+    clockAt = minute < clockAt || calm ? minute : ease(clockAt, minute, 6);
+    ring += dt;
+    const soon = play && (G.phase === 'clear' || (G.phase === 'night' && G.phaseT > hourLength() - 4));
+    party = ease(party, feast ? 1 : soon ? 0.4 : 0, feast ? 6 : soon ? 1.2 : 12);
+    if (feast && G.mode === 'play' && !manual) {
+      const n = (G.phaseT / 0.17) | 0; // düyek: düm tek, tek düm, tek
+      if (n !== drumbeat) audio.drum('DT-TD-T-'[(drumbeat = n) % 8]);
+    }
+    if (feast && snoreTime() > F.snores * TAU) {
+      F.snores++;
+      if (!manual) audio.snore();
+    }
+    // the last life beats like a heart
+    H.lost += dt;
+    H.won += dt;
+    H.beat += dt;
+    const last = G.mode === 'play' && G.lives === 1 && G.hurtT > BACK && !feast,
+      thump = t => (t < 0 ? 0 : Math.exp(-7 * t));
+    if (last && H.beat > 1.05) {
+      H.beat = 0;
+      if (!manual) audio.heart();
+    }
+    H.pulse = last ? (calm ? 0.35 : thump(H.beat) + 0.65 * thump(H.beat - 0.2)) : 0;
+    if (view.panel === 'dead') {
+      if (prize && G.modeT > (calm ? 0.6 : 0.95)) unwrap();
+      if ($('goal').className === 'got') paintPortrait();
     }
 
     // mosquito: faces where it flies; on the flanks, where that is vertical, it pitches instead
@@ -2186,6 +3136,7 @@
       f.t += dt;
       if (f.t > f.life) {
         fx.splice(i, 1);
+        if (f.done) f.done();
         continue;
       }
       f.vy += f.g * dt;
@@ -2203,11 +3154,11 @@
     if (ghost) ghost.t += dt;
 
     for (const a of ['L', 'R']) {
-      const busy = G.haz.some(h => h.arm === a);
+      const busy = G.haz.some(h => h.arm === a) || G.gone.some(h => h.arm === a);
       tuck[a] = ease(tuck[a], busy ? 0 : 1, busy ? 16 : 8);
     }
     // sound follows speed and direction; it climbs a little when a hand is above you
-    const lvl = G.mode === 'play' ? 0.03 : 0;
+    const lvl = G.mode === 'play' && G.hurtT > BACK ? 0.03 : 0;
     audio.setBuzz(manual ? 0 : lvl, 128 + G.p.v * 0.3 + G.p.dir * 13 + M.fear * 26);
   }
 
@@ -2236,11 +3187,13 @@
     g.closePath();
   }
 
+  const snoreTime = () => G.phaseT * 2.5 - 0.3; // in a feast he snores to the clock: twice, big and slow
   function drawHead(px, py) {
     const g = ctx,
       A = F.anger,
-      breath = Math.sin(vt * 1.9),
-      snore = Math.max(0, breath) * (1 - A * 0.8);
+      deep = F.deep,
+      breath = lerp(Math.sin(vt * 1.9), 1.7 * Math.sin(snoreTime()), deep),
+      snore = Math.max(0, breath) * (1 - A * 0.8) * (1 - deep * 0.15);
     const base = skinBase(A),
       light = skinLight(A),
       shade = skinShade(A);
@@ -2384,8 +3337,8 @@
     g.restore();
 
     // the snot bubble of deep sleep; the first bite pops it
-    if (F.bubble > 0.05 && !F.smile && A < 0.1) {
-      const r = (5 + (breath * 0.5 + 0.5) * 15) * F.bubble;
+    if (F.bubble > 0.05 && F.smile < 0.05 && A < 0.1) {
+      const r = (5 + Math.max(0, breath * 0.5 + 0.5) * (15 + deep * 5)) * F.bubble;
       circ(g, 26 + r * 0.7, 27 + r * 0.6, r);
       g.globalAlpha = 0.85;
       fill(g, C.mint);
@@ -2612,9 +3565,19 @@
     trackPath(g, 0, LEN);
     g.globalAlpha = 0.5;
     stroke(g, C.mint, 11);
-    g.globalAlpha = 0.42;
+    g.globalAlpha = 0.42 * (1 - party);
     g.setLineDash([0.1, LEN / 79 - 0.1]); // 79 dots, so that the last one does not touch the first
     stroke(g, C.ink, 3.6);
+    if (party > 0.02) {
+      g.globalAlpha = party;
+      g.setLineDash([0.1, LEN / 20 - 0.1]);
+      [C.red, C.wall, C.mid].forEach((col, i) => {
+        g.lineDashOffset = (-i * LEN) / 60;
+        stroke(g, C.cream, 13);
+        stroke(g, col, calm ? 8 : 7.6 + 2 * Math.sin(vt * 9 + i * 2.1));
+      });
+      g.lineDashOffset = 0;
+    }
     g.setLineDash([]);
     g.globalAlpha = 1;
     // cartoon loop-the-loop behind the mosquito
@@ -2665,7 +3628,7 @@
         age = G.t - d.born,
         k = easeOut(clamp(age / 0.22, 0, 1)),
         bob = Math.sin(vt * 5 + d.id) * 2;
-      const left = v === 3 ? d.t3 - G.t : v === 2 ? d.t2 - G.t : 9,
+      const left = d.feast ? 9 : v === 3 ? d.t3 - G.t : v === 2 ? d.t2 - G.t : 9,
         blink = left < 0.45 && Math.sin(vt * 40) > 0;
       const one = (x, y, r) => {
         dropShape(g, x, y, r + 3);
@@ -2682,8 +3645,9 @@
       g.translate(p.x + p.nx * off, p.y + p.ny * off + bob);
       g.scale(k, k);
       if (v === 3 && !blink) one(-14, -8, 6);
-      if (v === 3 || (v === 2 && !blink)) one(14, -6, 7);
+      if (v === 3 || (v === 2 && !blink && !d.feast)) one(14, -6, 7);
       if (v > 1 || d.die - G.t > 1.2 || Math.sin(vt * 26) > 0) one(0, 3, v === 1 ? 9 : 11.5);
+      if (d.teach) textAt(g, 'Ye!', 0, -32, 20, C.red);
       g.restore();
     }
   }
@@ -2797,6 +3761,12 @@
       bang(ctx, z.c0, 1, C.ink, 7);
       bang(ctx, z.c0, 1, C.warn);
     });
+    for (const [h, z] of all) {
+      const p = TRACK.at(z.c0);
+      const lost = h.teach && !G.p.taps.length; // he has not found out how to turn
+      if (lost) textAt(ctx, 'Dokun, dön!', p.x - p.nx * 94, p.y - p.ny * 40, 22, C.red);
+      else if (h.teach === 1) textAt(ctx, 'Kaç!', p.x - p.nx * 40, p.y - p.ny * 34, 22, C.ink);
+    }
   }
   /** The exclamation mark at s, at q of its size, with a rim if asked for. */
   function bang(g, s, q, col, rim) {
@@ -2831,7 +3801,8 @@
   }
   /** The rolled newspaper: the grip stays outside the orbit, on the line it will hit. Raised, it points at you and
       looks short; coming down it stretches over the whole chord. "k" is how much of its length you see. */
-  function barPose(h, t) {
+  function barPose(h, now) {
+    const t = frozen(h, now);
     let a = TRACK.at(h.zones[0].c0),
       b = TRACK.at(h.zones[1].c0);
     if (a.y < 236) [a, b] = [b, a]; // never held from above: the window is there
@@ -2851,12 +3822,18 @@
       k = lerp(1, 0.25, easeOut(clamp(r * 1.8, 0, 1)));
       out = r * r * 300;
     }
+    out += goHome(h, now, 0.45) ** 2 * 300;
     return { x: a.x - ux * (54 + out), y: a.y - uy * (54 + out), a: Math.atan2(uy, ux), len: l + 54 + 24, k, ux, uy };
   }
 
+  /* A hazard that was called off freezes in the pose it had, and goes home from there. */
+  const frozen = (h, t) => (h.off === undefined ? t : Math.min(t, h.off));
+  const goHome = (h, t, time) => (h.off === undefined ? 0 : clamp((t - h.off - h.hold) / time, 0, 1));
+
   /** Where a limb is at time t. Lands exactly at the hit time. */
-  function limbPose(h, t) {
-    const u = clamp((t - h.t0) / (h.hit - h.t0), 0, 1),
+  function limbPose(h, now) {
+    const t = frozen(h, now),
+      u = clamp((t - h.t0) / (h.hit - h.t0), 0, 1),
       slam = 0.075;
     let c = h.zones[0].c0,
       D,
@@ -2894,7 +3871,7 @@
       side = sideOf(h),
       d = h.kind === 'terlik' ? slipDir(p, side) : armDir(p, side),
       lift = heading(d.x, d.y * (d.y < 0 ? 0.3 : 1)), // draws back sideways, never up in front of the score
-      leave = clamp((t - h.end - 0.12) / 0.5, 0, 1),
+      leave = Math.max(clamp((t - h.end - 0.12) / 0.5, 0, 1), goHome(h, now, 0.5)),
       away = Math.max(enter, easeInOut(leave));
     let x = p.x + lift.x * D,
       y = p.y + lift.y * D;
@@ -2962,9 +3939,9 @@
 
   /** Arms, and hands that hover or leave, are drawn below the orbit; a hand that strikes goes above it.
       "hot" picks one of the two passes; without it everything is drawn at once. */
-  const strikes = (h, t) => h.kind !== 'ilac' && t > h.hit - 0.05 && t < h.end + 0.1;
+  const strikes = (h, t) => h.kind !== 'ilac' && frozen(h, t) > h.hit - 0.05 && t < (h.off === undefined ? h.end + 0.1 : h.off + h.hold);
   function drawLimbs(t, hot) {
-    for (const h of G.haz) {
+    for (const h of [...G.gone, ...G.haz]) {
       const arm = hot !== true,
         hand = hot === undefined || strikes(h, t) === hot;
       if (h.kind === 'gazete') {
@@ -2981,7 +3958,7 @@
       if (arm) drawArm(p.side, p.x + p.dx * reach * p.sc, p.y + p.dy * reach * p.sc, p.dx, p.dy, y);
       if (!hand) continue;
       drawSprite(h.kind === 'terlik' ? 'slipper' : y ? 'yenge' : 'hand', p.x, p.y, p.rot, p.sc, 1, h.kind === 'terlik' ? p.side < 0 : p.side > 0);
-      if (h.kind === 'supur' && t > h.hit && t < h.end && !calm) {
+      if (h.kind === 'supur' && h.off === undefined && t > h.hit && t < h.end && !calm) {
         // speed lines
         const z = h.zones[0],
           c = lerp(z.c0, z.c1, (t - z.a) / (z.b - z.a)),
@@ -3050,12 +4027,13 @@
     for (const y of [-11, 0, 10]) seg(g, 10, y, 24, y, 2.4, C.skinD);
     g.restore();
   }
-  function drawCan(h, t) {
-    const p = TRACK.at(h.anchor),
+  function drawCan(h, now) {
+    const t = frozen(h, now),
+      p = TRACK.at(h.anchor),
       u = clamp((t - h.t0) / (h.hit - h.t0), 0, 1),
-      leave = clamp((t - h.end) / 0.45, 0, 1),
+      leave = Math.max(clamp((t - h.end) / 0.45, 0, 1), goHome(h, now, 0.45)),
       away = Math.max(1 - easeOut(clamp(u / 0.35, 0, 1)), leave * leave);
-    const spray = t > h.hit && t < h.end,
+    const spray = t > h.hit && now < (h.off === undefined ? h.end : h.off),
       j = spray ? Math.sin(vt * 70) * 1.5 : u > 0.4 ? Math.sin(vt * 32) * 5 * (u < 0.85 ? 1 : 0) : 0;
     const n = canDir(p),
       D = 84 + away * 220,
@@ -3068,17 +4046,18 @@
      drawn once more, as a thin veil over the bands: a later hand announced in there must not hide the poison. */
   function drawClouds(t, veil = 1) {
     const g = ctx;
-    for (const h of G.haz) {
-      if (h.kind !== 'ilac' || t < h.hit) continue;
+    for (const h of [...G.gone, ...G.haz]) {
+      if (h.kind !== 'ilac' || frozen(h, t) < h.hit) continue;
       const age = t - h.hit,
-        gone = clamp((t - h.end) / 0.4, 0, 1),
+        end = h.off === undefined ? h.end : h.off,
+        gone = clamp((t - end) / 0.4, 0, 1),
         k = easeOut(clamp(age / 0.35, 0, 1)) * (1 - gone),
         p = TRACK.at(h.anchor),
         n = canDir(p);
       if (k <= 0) continue;
       g.globalAlpha = (1 - gone) * veil;
       // jet from the nozzle, then one flat cloud: dark underside, body, one lit shoulder
-      if (t < h.end) {
+      if (t < end) {
         poly(
           g,
           p.x + n.x * 36 - n.y * 3,
@@ -3120,6 +4099,416 @@
     }
   }
 
+  /* --- the wardrobe. A costume is drawn in the coordinates of mosquitoShapes (head at 13,-3 with radius 10.5,
+     flying right) and like him in two passes: "o" is the colour of the pale outline pass, null the real colours.
+       back   behind the whole mosquito        front   over him, eyes included
+     "q" is how it is worn: hop (units it jumps off the head), sway (radians), hang (what turns a tassel back to
+     straight down), fear 0..1, flap (-1..1, the wind), fat (width of the outline), icon (nobody is in it).
+     box: centre and size of the square an icon shows. flat: how it lies on the squashed one, [dx, dy, turn, sx, sy].
+     look: how far the pupils move up while he wears it. hat: his feelers are tucked in under it. */
+  const inks = (g, o, q) => ({
+    S: (col, w) => stroke(g, o || col, w + (o ? q.fat : 0)),
+    Fi: col => {
+      fill(g, o || col);
+      if (o && q.fat) stroke(g, o, q.fat);
+    }
+  });
+  /** Everything that sits on the head: from here to g.restore() the origin is the middle of the brim. */
+  const putHat = (g, q) => {
+    g.save();
+    g.translate(12.5, -13.4 - q.hop);
+    g.rotate(q.sway);
+  };
+
+  const COSTUMES = [
+    {
+      id: 'kasket',
+      name: 'Kasket',
+      hat: true,
+      box: [15, -20.5, 45],
+      flat: [-1, -5, -0.3, 1.1, 0.85],
+      front(g, o, q) {
+        const { Fi } = inks(g, o, q);
+        putHat(g, q);
+        g.beginPath(); // the peak
+        g.moveTo(1, -3);
+        g.quadraticCurveTo(15, -7, 21, 2);
+        g.quadraticCurveTo(11, 0, 0, 2);
+        g.closePath();
+        Fi(C.ink);
+        g.beginPath();
+        g.moveTo(-13, 2);
+        g.bezierCurveTo(-21, -8, -11, -17, 1, -16);
+        g.bezierCurveTo(12, -16, 17, -8, 12, -1);
+        g.quadraticCurveTo(0, -5, -13, 2);
+        g.closePath();
+        Fi(C.wood);
+        if (!o) {
+          g.save();
+          g.clip();
+          oval(g, -8, -13, 13, 9, -0.4);
+          fill(g, C.woodL);
+          g.beginPath(); // the seams of the eight corners
+          g.moveTo(1, -16);
+          g.quadraticCurveTo(-7, -10, -8, 0);
+          g.moveTo(1, -16);
+          g.quadraticCurveTo(5, -10, 4, -2);
+          stroke(g, C.woodD, 1.6);
+          g.restore();
+          oval(g, 1, -15.6, 2.6, 1.6);
+          fill(g, C.woodD);
+        }
+        g.restore();
+      }
+    },
+    {
+      id: 'gozluk',
+      name: 'Güneş gözlüğü',
+      box: [13.4, 1.3, 37],
+      flat: [-0.5, 7, 0.35, 1, 1],
+      look: -2.6, // he peeks over the rim
+      front(g, o, q) {
+        const { S, Fi } = inks(g, o, q);
+        g.save();
+        g.translate(14, 1.4 - q.fear * 16 - q.hop * 0.4);
+        g.rotate(q.sway * 0.7);
+        line(g, -6, -3.5, -14, -4.5);
+        S(C.ink, 2.2);
+        for (const x of [-6, 6.2]) {
+          g.beginPath();
+          g.moveTo(x - 6, -4);
+          g.lineTo(x + 6, -4);
+          g.bezierCurveTo(x + 6.6, 2, x + 3.5, 5.5, x, 5.5);
+          g.bezierCurveTo(x - 3.5, 5.5, x - 6.6, 2, x - 6, -4);
+          g.closePath();
+          Fi(C.ink);
+          if (!o) {
+            line(g, x - 3.4, 0.6, x - 0.6, -2.2);
+            stroke(g, C.sage, 1.9);
+            line(g, x - 0.8, 1.4, x + 1.6, -1);
+            stroke(g, C.sage, 1.1);
+          }
+        }
+        line(g, -12.4, -4, 12.6, -4);
+        S(C.ink, 2.6);
+        g.restore();
+      }
+    },
+    {
+      id: 'takke',
+      name: 'Uyku takkesi',
+      hat: true,
+      box: [6, -21.9, 47],
+      flat: [2, -5, -0.2, 1, 0.9],
+      front(g, o, q) {
+        const { Fi } = inks(g, o, q);
+        putHat(g, q);
+        // a cone along a bent spine: it rises, tips over and dangles behind him, striped across
+        const a = clamp(q.hang * 0.5 + q.flap * 0.06, -0.5, 0.6),
+          ex = -21 - Math.sin(a) * 14,
+          ey = 1 - Math.abs(a) * 9 + q.flap,
+          at = k => {
+            const u = 1 - k,
+              b = [u * u * u, 3 * u * u * k, 3 * u * k * k, k * k * k],
+              x = -20 * b[2] + ex * b[3],
+              y = -27 * b[1] - 23 * b[2] + ey * b[3],
+              dx = 3 * (2 * u * k * -20 + k * k * (ex + 20)),
+              dy = 3 * (u * u * -27 + 2 * u * k * 4 + k * k * (ey + 23)),
+              w = lerp(11.4, 1.8, k ** 0.8) / Math.hypot(dx, dy);
+            return [x + dy * w, y - dx * w, x - dy * w, y + dx * w]; // left and right edge
+          };
+        const part = (a, b) => {
+          const p = [];
+          for (let j = 0; j <= 12; j++) {
+            const [x0, y0, x1, y1] = at(lerp(a, b, j / 12));
+            p.push(x0, y0);
+            p.unshift(x1, y1);
+          }
+          poly(g, ...p);
+        };
+        part(0, 1);
+        Fi(C.mint);
+        if (!o)
+          for (let i = 1; i < 7; i += 2) {
+            part(i / 7, (i + 1) / 7);
+            fill(g, C.mid);
+          }
+        circ(g, ex, ey + 2, 4.8);
+        Fi(C.red);
+        if (!o) {
+          circ(g, ex - 1.6, ey + 0.4, 1.5);
+          fill(g, C.redL);
+        }
+        rr(g, -13, -3.6, 26, 6.6, 3.3); // the cuff
+        Fi(C.moon);
+        if (!o) {
+          rr(g, -8, 0.2, 20.4, 2.8, 1.4);
+          fill(g, C.moonD);
+        }
+        g.restore();
+      }
+    },
+    {
+      id: 'fes',
+      name: 'Fes',
+      hat: true,
+      box: [10.8, -21.9, 36],
+      flat: [-1, -6, -0.35, 1, 0.8],
+      front(g, o, q) {
+        const { S, Fi } = inks(g, o, q);
+        putHat(g, q);
+        g.rotate(-0.1);
+        poly(g, -10.5, 1.5, -7.6, -17, 7.6, -17, 10.5, 1.5);
+        g.lineJoin = 'round';
+        Fi(C.red);
+        if (!o) {
+          poly(g, 10.5, 1.5, 7.6, -17, 2.4, -17, 4, 1.5);
+          fill(g, C.redD);
+          line(g, -7.2, -3, -5.6, -13);
+          stroke(g, C.redL, 2.2);
+        }
+        oval(g, 0, -17, 7.6, 2.4);
+        Fi(o || '#EC4A55');
+        // the tassel: a cord over the edge, then straight down
+        g.beginPath();
+        g.moveTo(0, -17.6);
+        g.quadraticCurveTo(-6, -20, -9.5, -16);
+        S(C.ink, 2);
+        g.translate(-9.5, -16);
+        g.rotate(q.hang + 0.1 + q.flap * 0.25);
+        line(g, 0, 0, 0, 6);
+        S(C.ink, 2);
+        poly(g, -1.6, 5.5, 1.6, 5.5, 2.8, 13, -2.8, 13);
+        Fi(C.ink);
+        g.restore();
+      }
+    },
+    {
+      id: 'biyik',
+      name: 'Pala bıyık',
+      box: [13.9, 3.4, 42],
+      flat: [-1, 0.5, 0, 1, 1],
+      front(g, o, q) {
+        const { Fi } = inks(g, o, q);
+        g.save();
+        g.translate(14, 2 + q.flap * 0.4);
+        g.rotate(q.sway * 0.5);
+        g.scale(0.94, 0.94);
+        const path = () => {
+          g.beginPath();
+          for (const s of [-1, 1]) {
+            const up = 1 + q.fear * 5; // when he is scared it stands on end
+            g.moveTo(0, -1.5);
+            g.bezierCurveTo(s * 4, -4, s * 10, -2.6, s * 13, 0.6);
+            g.bezierCurveTo(s * 15.4, 2.6, s * 17, 0.6 - up * 0.4, s * 16.2, -3 - up);
+            g.bezierCurveTo(s * 20.6, 0.4 - up, s * 18, 7.4 - up * 0.4, s * 11, 7);
+            g.bezierCurveTo(s * 6, 6.6, s * 3, 5.6, 0, 3.4);
+          }
+        };
+        path();
+        Fi(C.ink);
+        if (!o) {
+          g.beginPath();
+          for (const s of [-1, 1]) {
+            g.moveTo(s * 3.4, 0.4);
+            g.quadraticCurveTo(s * 8, -0.6, s * 12, 3);
+          }
+          stroke(g, C.mid, 1.7);
+        }
+        g.restore();
+      }
+    },
+    {
+      id: 'pelerin',
+      name: 'Süper pelerin',
+      box: [-18.1, 4.5, 58],
+      flat: [6, 5, -0.9, 0.8, 0.9],
+      back(g, o, q) {
+        const { Fi } = inks(g, o, q);
+        const f = q.flap,
+          lift = q.fear * 6;
+        g.beginPath();
+        g.moveTo(7, -5);
+        g.bezierCurveTo(-8, -15 - f, -22, -19 - lift + f * 3, -41, -13 - lift - f * 3);
+        g.quadraticCurveTo(-37, -1 - lift * 0.5 - f * 2, -43, 8 - f * 2);
+        g.quadraticCurveTo(-37, 14, -38, 25 + f * 3);
+        g.bezierCurveTo(-24, 23 - f * 3, -8, 21 + f * 2, 4, 6);
+        g.closePath();
+        Fi(C.red);
+        if (o) return;
+        g.save();
+        g.clip();
+        g.beginPath(); // folds
+        g.moveTo(4, 2);
+        g.bezierCurveTo(-10, 2, -22, 6 + f * 2, -42, 10 - f * 2);
+        g.lineTo(-42, 30);
+        g.lineTo(4, 30);
+        g.closePath();
+        fill(g, C.redD);
+        g.restore();
+      },
+      front(g, o, q) {
+        circ(g, 3, 3.6, 3.4);
+        inks(g, o, q).Fi(C.glow2);
+      }
+    },
+    {
+      id: 'kask',
+      name: 'Astronot kaskı',
+      hat: true,
+      box: [10.9, -9.5, 53],
+      flat: [0, 1, 0, 1, 0.95],
+      front(g, o, q) {
+        const { S, Fi } = inks(g, o, q);
+        const glass = () => g.ellipse(16, -4.5, 13, 12, 0, 0, TAU);
+        const shell = () => {
+          g.beginPath();
+          g.arc(11, -5, 18, 0, TAU);
+          g.moveTo(29, -4.5);
+          glass(); // a hole: the glass is clear
+        };
+        line(g, 3, -20, 0, -28);
+        S(C.ink, 2);
+        circ(g, 0, -29, 2.8);
+        Fi(C.red);
+        if (q.icon) {
+          circ(g, 11, -5, 18);
+          Fi(C.mid);
+        }
+        shell();
+        if (o) {
+          g.fillStyle = o;
+          g.fill('evenodd');
+          return stroke(g, o, q.fat || 1);
+        }
+        g.save();
+        g.clip('evenodd');
+        g.fillStyle = C.sage;
+        g.fillRect(-10, -30, 50, 50);
+        circ(g, 9, -7.5, 17.5);
+        fill(g, '#fff');
+        g.fillStyle = C.red; // a stripe over the top
+        g.fillRect(4, -30, 4.5, 14);
+        g.restore();
+        g.beginPath();
+        glass();
+        stroke(g, C.mid, 2.2);
+        circ(g, -2.4, -3.5, 4.2);
+        fill(g, C.mid);
+        circ(g, -3, -4.1, 2.6);
+        fill(g, C.moonD);
+        g.save(); // light on the glass
+        g.beginPath();
+        glass();
+        g.clip();
+        g.globalAlpha = 0.32;
+        poly(g, 0, 8, 14, -20, 19, -20, 5, 8);
+        fill(g, '#fff');
+        poly(g, 8.5, 8, 22.5, -20, 24.5, -20, 10.5, 8);
+        fill(g, '#fff');
+        g.restore();
+      }
+    },
+    {
+      id: 'tac',
+      name: 'Altın taç',
+      hat: true,
+      box: [12.4, -23.4, 41],
+      flat: [2, -5, 0.4, 1, 0.85],
+      front(g, o, q) {
+        const { Fi } = inks(g, o, q);
+        putHat(g, q);
+        poly(g, -11, 1.5, -14, -14, -6, -7.5, 0, -18, 6, -7.5, 14, -14, 11, 1.5);
+        Fi(C.glow2);
+        if (!o) {
+          poly(g, 11, 1.5, 14, -14, 6, -7.5, 3, -12.6, 4, 1.5);
+          fill(g, C.wall);
+          rr(g, -11.4, -2.2, 22.8, 4.2, 1.6);
+          fill(g, C.trim);
+        }
+        for (const [x, y] of [
+          [-14, -14.6],
+          [0, -18.6],
+          [14, -14.6]
+        ]) {
+          circ(g, x, y, 2.7);
+          Fi(C.red);
+        }
+        if (!o) {
+          circ(g, 0, -4.6, 2.6);
+          fill(g, C.mid);
+        }
+        g.restore();
+      }
+    }
+  ];
+
+  let outfit = null; // the costume he wears, one of COSTUMES, or null
+  const REST = { hop: 0, sway: 0, hang: 0, fear: 0, flap: 0, fat: 6, icon: false };
+  const fit = { ...REST };
+  /** How it sits at this moment: hats jump when he is scared or turns, whatever dangles hangs straight down. */
+  function wear() {
+    fit.fear = M.fear;
+    fit.hop = M.fear * 4 + Math.abs(M.sq) * 7;
+    fit.sway = (calm ? 0 : M.fear * Math.sin(vt * 38) * 0.1) - M.sq * 0.35;
+    fit.hang = clamp(Math.sin(vt * 5) * 0.14 - M.tilt + M.sq * 1.3, -1.4, 1.4);
+    fit.flap = Math.sin(vt * (12 + M.fear * 14));
+    fit.fat = 6;
+    fit.icon = false;
+    return fit;
+  }
+  /** One layer of a costume: the pale edge, then its colours. Over the body the edge is only half as wide. */
+  function dress(g, c, stage, q, edge = 6) {
+    if (!c || !c[stage]) return;
+    q.fat = edge;
+    c[stage](g, C.cream, q);
+    if (edge) c[stage](g, null, q);
+  }
+  /** The costume on a squashed mosquito (drawFlat), knocked askew. */
+  function dressFlat(g, stage) {
+    if (!outfit) return;
+    const [dx, dy, a, sx, sy] = outfit.flat;
+    g.save();
+    g.lineCap = g.lineJoin = 'round';
+    g.translate(dx, dy - 4);
+    g.rotate(a);
+    g.scale(sx, sy);
+    g.translate(-13, 3);
+    dress(g, outfit, stage, Object.assign(fit, REST), 4);
+    g.restore();
+  }
+  /** A costume on its own, for buttons and the progress bar: centred at x, y in a square of that size.
+      "locked" shows only its shape, so that the next one stays a promise. */
+  function costumeIcon(g, c, x, y, size, locked) {
+    const [bx, by, b] = c.box,
+      q = Object.assign(fit, REST, { icon: true });
+    g.save();
+    g.translate(x, y);
+    g.scale(size / b, size / b);
+    g.translate(-bx, -by);
+    g.lineCap = g.lineJoin = 'round';
+    if (locked) {
+      for (const [col, fat] of [
+        [C.cream, 6],
+        [C.mid, 0]
+      ]) {
+        q.fat = fat;
+        for (const n of ['back', 'front']) c[n] && c[n](g, col, q);
+      }
+    } else for (const n of ['back', 'front']) dress(g, c, n, q);
+    g.restore();
+  }
+  /** Fills a square <canvas> of the page with the icon, at its own size and sharpness; null shows him as he was born. */
+  function paintIcon(el, c, locked) {
+    const w = el.clientWidth || 28,
+      r = Math.min(3, devicePixelRatio || 1),
+      g = el.getContext('2d');
+    el.width = el.height = Math.round(w * r);
+    g.scale(r, r);
+    if (c) costumeIcon(g, c, w / 2, w / 2, w, locked);
+    else lifeIcon(g, w / 2, w / 2, w * 0.86, true);
+  }
+
   /* --- the hero. Drawn twice: first a fat pale outline (a sticker edge that reads on
        every background), then the real colours. Faces right, feet down. */
   function mosquitoShapes(g, o, beat) {
@@ -3159,6 +4548,19 @@
       g.restore();
     }
     g.restore();
+    // a plaster for every life he has lost
+    if (!o && (G.mode === 'play' || G.mode === 'paused'))
+      for (let i = G.lives; i < LIVES; i++) {
+        g.save();
+        g.translate(-17, 5);
+        g.rotate(i === 1 ? -0.95 : 0.35);
+        rr(g, -8, -2.8, 16, 5.6, 2.8);
+        fill(g, C.skinL);
+        stroke(g, C.ink, 1.1);
+        g.fillStyle = '#fff';
+        g.fillRect(-2.6, -2.2, 5.2, 4.4);
+        g.restore();
+      }
     for (const [r, l] of [
       [-0.5, 25],
       [0.25, 22]
@@ -3190,7 +4592,7 @@
       stroke(g, C.red, 3.2);
       g.globalAlpha = 1;
     }
-    for (const a of [0, 7]) {
+    for (const a of outfit && outfit.hat ? [] : [0, 7]) {
       g.beginPath();
       g.moveTo(12 + a * 0.7, -12);
       g.quadraticCurveTo(15 + a, -20, 21 + a, -20 + a * 0.3);
@@ -3199,25 +4601,24 @@
     circ(g, 13, -3, 10.5);
     Fi(C.deep);
   }
-  function drawMosquito(p, alpha = 1, limp = false) {
-    const g = ctx,
-      q = TRACK.at(p),
-      bob = limp ? 0 : Math.sin(vt * 11) * 2.5,
-      beat = limp ? 0.4 : Math.sin(vt * 95);
-    g.save();
-    g.globalAlpha = alpha;
-    g.translate(q.x + q.nx * bob, q.y + q.ny * bob);
-    g.rotate(M.tilt * Math.sign(M.face || 1));
-    // the turn is a quick flip that never gets thinner than two thirds
-    g.scale(lerp(0.68, 1, Math.min(1, Math.abs(M.face))) * Math.sign(M.face || 1) * (1 + M.sq * 0.4) * 1.12, (1 - M.sq * 0.5) * 1.12);
-    mosquitoShapes(g, '#FFF6E2', beat);
+  /** Him and his costume around the origin, flying right. "pale" draws only the edge of the sticker. */
+  function drawHero(g, beat, pale) {
+    const w = wear();
+    g.lineCap = g.lineJoin = 'round';
+    if (!pale) dress(g, outfit, 'back', w);
+    else if (outfit && outfit.back) outfit.back(g, C.cream, w);
+    if (outfit && outfit.front) outfit.front(g, C.cream, w); // its wide edge lies behind him, the costume goes on last
+    mosquitoShapes(g, C.cream, beat);
+    if (pale) return;
     mosquitoShapes(g, null, beat);
     // face: eyes are almost the whole head
     const fear = M.fear,
+      dizzy = G.mode === 'play' && G.hurtT > BACK && G.hurtT < BACK + 0.9,
       r = 6.4 + fear * 1.4,
       blink = Math.sin(vt * 1.7) > 0.985 ? 0.15 : 1,
-      lx = fear ? 0 : 1.8,
-      grin = M.grin > 0 && fear < 0.5;
+      lx = dizzy ? Math.cos(vt * 13) * 2.6 : fear ? 0 : 1.8,
+      ly = dizzy ? Math.sin(vt * 13) * 2.6 : outfit && outfit.look ? outfit.look * (1 - fear) : 0,
+      grin = M.grin > 0 && fear < 0.5 && !dizzy;
     for (const [x, y, k] of [
       [9.5, -7, 0.9],
       [18, -6.5, 1]
@@ -3225,20 +4626,60 @@
       oval(g, x, y, r * k, r * k * blink * (grin ? 0.72 : 1));
       fill(g, '#fff');
       stroke(g, C.ink, 1.3);
-      circ(g, x + lx, y + 0.6, (3 - fear * 1.1) * blink);
+      circ(g, x + lx, y + 0.6 + ly, (3 - fear * 1.1) * blink);
       fill(g, C.ink);
-      circ(g, x + lx - 1, y - 0.8, 1);
+      circ(g, x + lx - 1, y - 0.8 + ly, 1);
       fill(g, '#fff');
     }
     if (grin) {
       g.beginPath();
       g.arc(13, 1.5, 4.5, 0.2, Math.PI - 0.5);
       stroke(g, C.mint, 1.8);
-    } else if (fear > 0.4) {
+    } else if (fear > 0.4 || dizzy) {
       oval(g, 12.5, 3.4, 2.2, 2.8);
       fill(g, C.mint);
     }
+    dress(g, outfit, 'front', w, 3);
+  }
+  function drawMosquito(p, pale) {
+    const g = ctx,
+      q = TRACK.at(p),
+      bob = Math.sin(vt * 11) * 2.5;
+    g.save();
+    g.translate(q.x + q.nx * bob, q.y + q.ny * bob);
+    g.rotate(M.tilt * Math.sign(M.face || 1));
+    // the turn is a quick flip that never gets thinner than two thirds
+    g.scale(lerp(0.68, 1, Math.min(1, Math.abs(M.face))) * Math.sign(M.face || 1) * (1 + M.sq * 0.4) * 1.12, (1 - M.sq * 0.5) * 1.12);
+    drawHero(g, Math.sin(vt * 95), pale);
     g.restore();
+  }
+  /** A hit he survives, t seconds after the blow: flat as a stamp, then he wriggles and tears himself off. */
+  function drawStunned(x, y, t) {
+    const up = clamp((t - BACK + 0.22) / 0.22, 0, 1);
+    if (G.hurt.kind !== 'ilac') drawBlot(x, y, easeOut(clamp((t - STOP) / 0.1, 0, 1)) * (0.92 - up * 0.25));
+    drawFlat(x + (calm ? 0 : Math.sin(t * 95) * 2.6 * up), y - up * 7, 1.12 + 0.1 * up + 0.3 * Math.exp((STOP - t) * 14));
+  }
+  /** Stars go round his head for a while. */
+  function drawDizzy(x, y, t) {
+    const g = ctx,
+      k = clamp((t - STOP) / 0.2, 0, 1) * clamp((BACK + 1.2 - t) / 0.3, 0, 1),
+      top = y - (outfit && outfit.hat ? 50 : 34);
+    g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const a = (calm ? 0.5 : vt * 5.5) + (i * TAU) / 3,
+        r = (6.4 + Math.sin(a) * 1.4) * k,
+        cx = x + Math.cos(a) * 21,
+        cy = top + Math.sin(a) * 6;
+      g.beginPath();
+      for (let j = 0; j < 10; j++) {
+        const b = (j / 10) * TAU - Math.PI / 2,
+          q = j % 2 ? r * 0.48 : r;
+        g.lineTo(cx + Math.cos(b) * q, cy + Math.sin(b) * q);
+      }
+      g.closePath();
+      stroke(g, C.ink, 3 * k);
+      fill(g, C.moon);
+    }
   }
   function drawSplat(ride) {
     const d = G.death,
@@ -3273,27 +4714,34 @@
       g.restore();
     } else drawSprite('handPrint', spot.x, spot.y, rot, 1, 0.42, sideOf(d.h) > 0);
     g.restore();
-    // the blot
+    drawBlot(p.x, p.y, 1);
+    drawFlat(p.x, p.y, 1);
+  }
+  function drawBlot(x, y, k) {
+    const g = ctx;
+    g.save();
+    g.translate(x, y);
+    g.scale(k, k);
     g.beginPath();
     for (let i = 0; i <= 22; i++) {
       const a = (i / 22) * TAU,
         r = i % 2 ? 15 : 24 + ((i * 13) % 7) * 1.8;
-      g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     }
     g.closePath();
     g.lineJoin = 'round';
     stroke(g, C.red, 7);
     fill(g, C.red);
-    for (const [x, y, r] of [
+    for (const [px, py, r] of [
       [36, -14, 4],
       [-33, 18, 5],
       [22, 32, 3.5],
       [-27, -27, 3]
     ]) {
-      circ(g, p.x + x, p.y + y, r);
+      circ(g, px, py, r);
       fill(g, C.red);
     }
-    drawFlat(p.x, p.y, 1);
+    g.restore();
   }
   /** The mosquito, now a sticker. */
   function drawFlat(x, y, sc, pale) {
@@ -3303,6 +4751,7 @@
     g.translate(x, y);
     g.scale(sc, sc);
     g.lineCap = 'round';
+    dressFlat(g, 'back');
     if (pale) {
       for (const s of [-1, 1]) {
         oval(g, 17 * s, -5, 16, 7, -0.35 * s);
@@ -3349,6 +4798,7 @@
         stroke(g, ink, 1.8);
       }
     }
+    dressFlat(g, 'front');
     g.restore();
   }
   function drawGhost() {
@@ -3360,7 +4810,7 @@
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - k) * 2.2) * 0.92;
     drawFlat(x, y, 1, true);
-    oval(ctx, x, y - 22, 12, 4);
+    oval(ctx, x, y - (outfit && outfit.hat ? 41 : 22), 12, 4); // the halo floats above any hat
     stroke(ctx, C.wall, 3.2);
     ctx.restore();
   }
@@ -3403,10 +4853,28 @@
         g.fillStyle = f.col;
         g.fillRect(-f.r, -f.r * 0.6, f.r * 2, f.r * 1.2);
         g.restore();
+      } else if (f.k === 'life') {
+        // a life flies home to the window
+        const q = lifeSpot(f.i),
+          e = easeInOut(clamp((k - 0.25) / 0.75, 0, 1)),
+          x = lerp(f.x, q.x, e),
+          y = lerp(f.y, q.y, e) - Math.sin(e * Math.PI) * 24,
+          size = lerp(40, q.size, e) * Math.min(1, k * 6);
+        lifeIcon(g, x, y, size, true);
+        if (k < 0.55) textAt(g, '+1 can', clamp(x, V.L + 44, V.R - 44), y - size * 0.5 - 13, 21, C.red);
       }
     }
     for (const f of fx)
-      if (f.k === 'text') {
+      if (f.k === 'noise') {
+        const s = 1 + 0.7 * Math.exp(-f.t * 22);
+        g.save();
+        g.translate(f.x, f.y);
+        g.rotate(f.rot);
+        g.scale(s, s);
+        g.globalAlpha = Math.min(1, (f.life - f.t) * 9);
+        textAt(g, f.str, 0, 0, 42, C.red);
+        g.restore();
+      } else if (f.k === 'text') {
         const k = f.t / f.life,
           s = k < 0.16 ? easeOut(k / 0.16) * 1.15 : lerp(1.15, 1, clamp((k - 0.16) / 0.12, 0, 1));
         g.save();
@@ -3432,6 +4900,22 @@
     g.fillText(str, x, y);
   }
 
+  function drawSign() {
+    if (!sign) return;
+    const g = ctx,
+      s = easeOut(clamp(sign.t / 0.14, 0, 1)) * (1 + 0.18 * Math.exp(-sign.t * 9)),
+      small = Math.max(20, 13.5 / V.k);
+    g.save();
+    g.translate(CX, sign.sub ? 243 : 252);
+    g.scale(s, s);
+    g.globalAlpha = clamp((sign.life - sign.t) / 0.15, 0, 1);
+    textAt(g, sign.big, 0, 0, 33, sign.col);
+    g.translate(0, 33);
+    g.scale(1 + sign.hop * 0.35, 1 + sign.hop * 0.35);
+    if (sign.sub) textAt(g, sign.sub, 0, 0, sign.sub[0] === '+' ? 27 : small, C.red);
+    g.restore();
+  }
+
   /* Sleep talk: Z's while asleep, a grumble in a bubble while not. The bubble hangs above every limb,
      on the forehead, where it stays clear of the track. */
   function drawBubble() {
@@ -3455,27 +4939,27 @@
   }
   function drawSnore() {
     const g = ctx;
-    if (F.sayT <= 0 && (G.mode !== 'play' || G.score < 10) && !(G.mode === 'dead' && G.modeT < 0.7) && G.mode !== 'paused') {
+    if (F.sayT <= 0 && (G.mode !== 'play' || (sign ? F.deep > 0.3 : G.score < 10)) && !(G.mode === 'dead' && G.modeT < 0.7) && G.mode !== 'paused') {
       for (let i = 0; i < 3; i++) {
         const k = (vt * 0.3 + i / 3) % 1,
           x = 262 + Math.sin(k * 7 + i) * 9 + k * 22,
-          y = 322 - k * 118;
+          y = 322 - k * lerp(118, 74, F.deep); // big ones stay off the track
         g.save();
         g.globalAlpha = Math.sin(k * Math.PI);
         g.translate(x, y);
         g.rotate(-0.15 + Math.sin(k * 6) * 0.15);
-        textAt(g, 'z', 0, 0, 17 + k * 19, C.ink);
+        textAt(g, 'z', 0, 0, (17 + k * 19) * (1 + F.deep * 0.45), C.ink);
         g.restore();
       }
     }
   }
-  /* A tiny wall clock: every second you survive is a minute he does not sleep. */
+  /* A tiny wall clock: it shows the hour of the night, and moves on with it. */
   function drawClock() {
-    const x = 25,
-      y = V.moon.y - 4,
+    const x = 25 + (calm ? 0 : Math.sin(ring * 42) * 2.4 * Math.exp(-ring * 3.5)), // it shakes when it strikes
+      y = V.clock,
       r = 18,
       g = ctx,
-      min = 180 + (G.mode === 'menu' ? 0 : G.t);
+      min = clockAt;
     circ(g, x + 2, y + 3, r + 3);
     fill(g, C.trim);
     circ(g, x, y, r + 3);
@@ -3510,6 +4994,7 @@
     ctx.save();
     ctx.translate(plx * 3, ply * 2);
     drawBloodMoon();
+    if (G.mode !== 'menu') drawLives();
     ctx.restore();
     drawClock();
     blit(V.bed, plx * 1.2 + sx, ply * 0.8 + sy);
@@ -3523,16 +5008,25 @@
     if (flying) {
       const paused = G.mode === 'paused' && panelK > 0.02;
       if (paused) tuckIn(451);
+      const hit = G.mode === 'menu' ? 9 : G.hurtT, // the hand lies on him first, and shows what it did when it lifts
+        under = hit < STOP + 0.25,
+        hero = () => {
+          if (hit >= STOP && hit < BACK) drawStunned(pos.x, pos.y, hit);
+          else drawMosquito(p, G.mode === 'play' && hit < SOLID && hit > BACK && (hit * (calm ? 3 : hit > SOLID - 0.5 ? 12 : 7)) % 1 < 0.4); // he blinks while nothing can touch him
+          if (hit > STOP && hit < BACK + 1.2) drawDizzy(pos.x, pos.y, hit);
+        };
       drawShadows(t);
       drawLimbs(t, false);
       if (!view.panel) drawOrbit();
+      if (under) hero();
       drawLimbs(t, true);
       drawBubble();
+      drawSign();
       drawClouds(t);
       drawBands(t);
       drawClouds(t, 0.55);
       drawDrops(t);
-      drawMosquito(p);
+      if (!under) hero();
       if (paused) ctx.restore();
     } else {
       // a splat on the sheet rides up with it when he snuggles in
@@ -3583,13 +5077,15 @@
     audio.unlock();
     tap();
   }
-  const mute = $('mute');
+  const mute = $('mute'),
+    dressing = $('dress'),
+    onButton = e => !!(e.target.closest && e.target.closest('.corner')); // the two corners never touch the game
   let held = 0,
     lastDown = -99;
   addEventListener(
     'pointerdown',
     e => {
-      if (e.target.closest && e.target.closest('#mute')) return;
+      if (onButton(e)) return;
       if (e.button > 0) return;
       e.preventDefault();
       window.focus(); // in an iframe nothing else would: the space bar and "blur" belong to whoever has the focus
@@ -3612,7 +5108,7 @@
       n,
       e => {
         if (n === 'touchend') audio.unlock();
-        if (!(e.target.closest && e.target.closest('#mute')) && e.cancelable) e.preventDefault();
+        if (!onButton(e) && e.cancelable) e.preventDefault();
       },
       { passive: false }
     );
@@ -3625,7 +5121,7 @@
       return;
     }
     if (e.code !== 'Space' && e.key !== 'Enter' && e.key !== 'ArrowUp') return;
-    if (document.activeElement === mute && e.key !== 'ArrowUp') return; // the button keeps its own keys
+    if ((document.activeElement === mute || document.activeElement === dressing) && e.key !== 'ArrowUp') return; // a button keeps its own keys
     e.preventDefault();
     if (!e.repeat) userTap();
   });
@@ -3639,10 +5135,19 @@
     paintMute();
     if (e.detail) mute.blur();
   });
-  mute.addEventListener('touchend', e => {
-    e.preventDefault(); // no click ever comes while another finger rests on the screen
-    mute.click();
+  dressing.addEventListener('click', e => {
+    audio.unlock();
+    if (!prize) {
+      cycleCostume();
+      audio.tone('triangle', 420, 760, 0.09, 0.1);
+    }
+    if (e.detail) dressing.blur();
   });
+  for (const b of [mute, dressing])
+    b.addEventListener('touchend', e => {
+      e.preventDefault(); // no click ever comes while another finger rests on the screen
+      b.click();
+    });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
@@ -3671,6 +5176,21 @@
         nearMisses: G.nearTotal,
         nearStreak: G.streak,
         freshStreak: G.fresh, // drops in a row taken at full value
+        lives: G.lives,
+        hour: { index: G.hour, text: clockText(), night: 1 + ((G.hour / CLOCK.length) | 0) }, // index counts on through the nights
+        furthest: G.furthest, // the latest hour of any run that has ended
+        phase: G.phase, // "night" -> "clear" -> "feast"
+        phaseT: G.phaseT,
+        feast: G.phase === 'feast' ? Math.max(0, FEAST - G.phaseT) : 0, // seconds left
+        plates: G.feast && { served: G.feast.served, eaten: G.feast.eaten },
+        safe: Math.max(0, SOLID - G.hurtT), // seconds during which nothing can hit him, the stun included
+        stunned: Math.max(0, BACK - G.hurtT), // seconds until he moves again
+        hurt: G.hurt && { kind: G.hurt.kind, s: G.hurt.s, t: G.hurt.t }, // the last hit he survived
+        total: G.total + G.score - G.banked, // every point ever scored, this run included
+        costume: G.costume,
+        owned: owned(),
+        news: G.news, // unlocked by the run that just ended
+        nextCostume: nextCostume(), // { id, at, n, from }
         track: { length: LEN },
         player: { s: G.p.s, dir: G.p.dir, speed: G.p.v, x: p.x, y: p.y },
         // zones: deadly stretch of track, centre c0->c1 and half width w0->w1, from..to in seconds from now
@@ -3705,18 +5225,21 @@
     /** Starts a run; the same seed gives the same run. "gentle" asks for a newcomer's slow opening. */
     reset(seed = 1, gentle = false) {
       newRun(seed, gentle);
-    }
+    },
+    /** Puts on the next costume he owns, and after the last one none. */
+    cycleCostume
   };
 
   /* =====================================================================
    11. Go
    ===================================================================== */
+  openWardrobe();
   toMenu();
   layout();
   paintMute();
   setScore();
   showBest();
-  show('menu');
+  show('menu'); // and he puts on what he wore last time
   addEventListener('load', () => {
     try {
       document.fonts.load('800 20px Grandstander', 'ığşİĞŞçöü').catch(() => {});

@@ -16,10 +16,11 @@ En fazla 45 saniyelik sekiz beceri oyunu. Çay koy, karpuzu ortadan kes, simit �
 Tek dokunuşla oynanan bir refleks oyunu. Gece saat üç, dayı horluyor, sen de başının etrafında dönen sivrisineksin.
 
 - **Dokun** (ya da Boşluk / tıkla): uçuş yönün tersine döner. Başka tuş yok.
-- Kan damlalarını topla. Damla kurudukça değeri düşer: 3, 2, 1.
-- Üst üste taze damla toplarsan her biri daha çok yazar: +3, +4, +5, +6. Kurumuş bir damla ya da kaçırdığın damla seriyi bozar.
-- Bant dolunca el iner. Tam inmeden altından sıyrılırsan "kıl payı" bonusu alırsın.
-- `M` sesi açıp kapatır. Rekorun tarayıcında saklanır.
+- Üç canın var. Bant dolunca el iner. Tam inmeden altından sıyrılırsan "kıl payı" bonusu alırsın.
+- Kan damlalarını topla. Damla kurudukça değeri düşer: 3, 2, 1. Üst üste taze damla toplarsan +6'ya kadar çıkar.
+- Gece saat saat ilerler, her saat yeni bir bela getirir. Saatin sonunda dayı derin uykuya dalar ve kan ziyafeti başlar. Ziyafetten sonra bir canın geri gelir.
+- Bütün puanların birikir ve sekiz kıyafet açar. Köşedeki düğmeyle değiştirirsin.
+- `M` sesi açıp kapatır. Rekorun, birikmiş puanın ve kıyafetlerin tarayıcında saklanır.
 
 ## Dosyalar
 
