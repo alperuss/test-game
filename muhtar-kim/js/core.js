@@ -1029,6 +1029,7 @@
   function showResult(c) {
     const r = c.result, extra = c.extra;
     c.phase = 'result'; c.pt = 0;
+    c.shownAt = M.clock.now();
     audio.stopLoops();
     if (c.o.result === false) { end(c, {}); return; }
     c.count = el('b', { class: 'ballot-score' }, '0');
@@ -1068,7 +1069,9 @@
   }
 
   function leave(c, action) {
-    if (c !== cur || c.leaving || c.pt < 0.35) return;   // the last tap of the game must not land here
+    // The last tap of the game must not land here. By the clock and not by c.pt: that one stands
+    // still as soon as the points are counted up, which an early tap brings forward to 0.31 s.
+    if (c !== cur || c.leaving || M.clock.now() - c.shownAt < 350) return;
     c.leaving = true;
     c.result.action = action;
     audio.unlock(); audio.tap();
