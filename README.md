@@ -1,6 +1,15 @@
 # Mahallenin oyunları
 
-Tarayıcıda oynanan iki küçük oyun. Kurmak yok, üyelik yok: https://alperuss.github.io/test-game/
+Tarayıcıda oynanan üç küçük oyun. Kurmak yok, üyelik yok: https://alperuss.github.io/test-game/
+
+## Üst komşu
+
+Bir bulmaca. Kapıda bekleyen kiracıları parmağınla dairelere yerleştir, kimse şikâyet etmesin. Gürültü en alta kadar iner, balık kokusu çatıya kadar çıkar, müzik bütün kata yayılır, su bir alt kata damlar. Herkes memnun olunca gece olur ve bir şaka çıkar.
+
+- **60 ev, altı sokak:** Yeni kiracılar yavaş yavaş gelir. Ne kadar az hamle yaparsan o kadar çok pencere yanar, en fazla üç.
+- **Bekçi:** Takılınca ipucu verir. Bir daha basarsan birini yerine koyar.
+- **Günün apartmanı:** Her gün yeni bir ev, herkese aynı. Pazar günü haftanın en zoru gelir.
+- **Apartman kur:** Kendi bulmacanı yap, linkle arkadaşına yolla. Ev ve sonuçlar linkin içindedir, bir sunucuya yazılmaz.
 
 ## Muhtar kim?
 
@@ -24,9 +33,12 @@ Tek dokunuşla oynanan bir refleks oyunu. Gece saat üç, dayı horluyor, sen de
 
 ## Dosyalar
 
-- `index.html`: iki oyundan birini seçtiren açılış sayfası
+- `index.html`: üç oyundan birini seçtiren açılış sayfası
+- `ust-komsu/`: Üst komşu (kurallar `js/rules.js`, evler `js/levels.js` ve `js/daily.js` içinde)
 - `muhtar-kim/`: Muhtar kim? (her mini oyun `js/games/` içinde ayrı bir dosya)
 - `dayi/`: Dayı uyuyor
 - `resim/`: açılış sayfasının ve link önizlemelerinin resimleri
+
+Üst komşu'nun linkleri evlerin yalnızca numarasını taşır. Bu yüzden `levels.js` ve `daily.js` içindeki evlerin yeri değişmemeli, yoksa eski linkler başka evi açar.
 
 Derleme yok. Bilgisayarda denemek için `index.html` dosyasını tarayıcıda açman yeter.
