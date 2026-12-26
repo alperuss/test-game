@@ -151,7 +151,7 @@ const Builder = (function () {
     const w = el.who.clientWidth; if (w) { el.who.width = el.who.height = w * dpr; const k = el.who.getContext('2d'); k.setTransform(dpr, 0, 0, dpr, 0, 0); disc(k, w / 2, w / 2, w / 2, tone === 'good' ? '#f5bd2e' : '#f0dfc4'); People.bust(k, face, w / 2, w / 2, w / 2, { v: chosen ? chosen.v : 0, m: 'calm', act: false }); }
     el.text.style.fontSize = ''; let s = parseFloat(getComputedStyle(el.text).fontSize); while (s > 11 && el.text.scrollHeight > el.card.clientHeight - 6) { s -= 0.5; el.text.style.fontSize = s + 'px'; }
   }
-  function talk(p) { chosen = p; card('talk' + p.t + p.v + p.lock, '<b>' + Texts.name(p.t) + '.</b> ' + (p.lock ? 'Eski kiracı. Arkadaşın onu yerinden oynatamaz.' : Texts.FOLK[p.t].line), p.t); }
+  function talk(p) { chosen = p; card('talk' + p.t + p.v + p.lock, '<b>' + Texts.name(p.t) + '.</b> ' + (p.lock ? 'Eski kiracı. Arkadaşın onu yerinden oynatamaz.' : Texts.tell(p.t)), p.t); }
   function grumble(p) {
     const w = Rules.WHO[p.t], g = arrived(p.cell, now()), bad = (w.hates & g) || (w.needs & ~g), what = [1, 2, 4, 8].find((x) => bad & x); if (!what) return; const from = w.hates & what && g & what ? culprit(p.cell, what) : '', key = p.t + what + from, n = spoken[key] = (spoken[key] === undefined ? -1 : spoken[key]) + 1;
     chosen = p; card('grumble' + key + n + p.v, '<b>' + Texts.name(p.t) + ':</b> ' + Texts.grumble(p.t, what, from, n), p.t);

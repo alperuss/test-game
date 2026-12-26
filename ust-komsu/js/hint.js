@@ -213,6 +213,7 @@ const Hint = (function () {
      name(letter, how) gives a name with its ending: 'i' whom, 'e' to whom, 'in' whose, 'de' where. */
   const THING = { k: 'top sesi', d: 'ayak sesi', x: 'havlaması', f: 'balık kokusu', m: 'sazı', p: 'şarkısı', w: 'suyu' };
   const ARRIVES = { [N]: 'iniyor', [S]: 'çıkıyor', [M]: 'geliyor', [W]: 'damlıyor' };
+  const NEVER = { [N]: 'Bu daireye hiç gürültü gelmez.', [S]: 'Bu daireye hiç koku gelmez.', [M]: 'Bu daireye hiç müzik gelmez.', [W]: 'Bu daireye hiç su gelmez.' };
   const WISH = { [N]: 'gürültü', [S]: 'balık kokusu', [M]: 'müzik', [W]: 'su' };
   const CANNOT = { [N]: ' gürültüye dayanamaz. ', [S]: ' kokuya dayanamaz. ', [M]: ' müzikle uyuyamaz. ', [W]: ' ıslanmak istemez. ' };
   const ONLY_HERE = { [N]: 'burası sessiz.', [S]: 'burası kokusuz.', [M]: 'burada müzik yok.', [W]: 'burası kuru.' };
@@ -291,7 +292,7 @@ const Hint = (function () {
       });
       // what he needs can never come here, as long as the others who sit right stay
       const d = begin(X, right); d[i] = bitOf(t); const may = arrivals(X, d).may[i];
-      [N, S, M, W].forEach((x) => { if (w.needs & x & ~may) add(2, [n + ' ' + WISH[x] + ' ister. Buraya hiç gelmez.', name(t, 'e') + ' ' + WISH[x] + ' lazım. Bu daireye uğramaz.'], [], { say: 'never', who: i, what: x }); });
+      [N, S, M, W].forEach((x) => { if (w.needs & x & ~may) add(2, [n + ' ' + WISH[x] + ' ister. ' + NEVER[x], name(t, 'e') + ' ' + WISH[x] + ' lazım. ' + NEVER[x]], [], { say: 'never', who: i, what: x }); });
       // thinking a little further: somebody else would pay for it
       const r = follow(X, d), q = r.fail, far = 2.5 + r.steps * 0.3;
       if (q && q.how === 'homeless') add(far, q.t === t ? [n + ' burada kalırsa öbür ' + name(t, 'e') + ' yer kalmaz.'] : [n + ' burada kalırsa ' + name(q.t, 'e') + ' yer kalmaz.', name(q.t, 'e') + ' yer lazım. ' + n + ' burada kalırsa bulamaz.'], [], { say: 'then', who: i });

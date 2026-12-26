@@ -117,6 +117,11 @@ function shout(c, text, x, y, size, k, o) {
   poly(c, o.side ? [[-w * 0.4, -h * 0.1], [-w * 0.3, h * 0.42], [-w / 2 - 14, h * 0.62]] : [[-7, h * 0.3], [7, h * 0.3], [-3, h * 0.92]], color);
   box(c, -w / 2, -h / 2, w, h, h * 0.42, color); words(c, text, 0, 0, size, o.ink || INK); c.restore();
 }
-return { TAU, INK, PAPER, RED, HUE, clamp, lerp, mix, dark, rr, box, disc, oval, poly, line, arc, solid, words, measure, back, shout, heart,
+/** A pointing hand, its tip at (0, 0). */
+function finger(c) {
+  c.save(); c.rotate(-0.3);
+  solid(c, (k) => { k.moveTo(-8, 6); k.arc(0, 6, 8, Math.PI, 0); k.lineTo(8, 24); k.quadraticCurveTo(16, 18, 21, 26); k.quadraticCurveTo(30, 24, 31, 34); k.quadraticCurveTo(38, 34, 36, 44); k.lineTo(31, 62); k.lineTo(-11, 62); k.quadraticCurveTo(-22, 44, -20, 33); k.quadraticCurveTo(-14, 28, -8, 38); k.closePath(); }, '#ffd0a8', -5); c.restore();
+}
+return { finger, TAU, INK, PAPER, RED, HUE, clamp, lerp, mix, dark, rr, box, disc, oval, poly, line, arc, solid, words, measure, back, shout, heart,
   glyph, sign, badge, signs, signRow, set sharp(v) { sharp = v; }, get sharp() { return sharp; } };
 })();

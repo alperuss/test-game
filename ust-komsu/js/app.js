@@ -83,19 +83,32 @@ const App = (function () {
     if (!toastBox) { toastBox = el('div', { class: 'toast', role: 'status' }); document.body.append(toastBox); }
     toastBox.textContent = text; toastBox.classList.toggle('high', !playing && screen.name === 'street'); toastBox.classList.add('up'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastBox.classList.remove('up'), 2600);
   }
-  /* One dialog at a time. buttons: [{ id, label, check }]; check() returning false keeps it open. Resolves with the id, '' when it is closed. */
+  /* One dialog at a time. buttons: [{ id, label, check }]; check(button) returning false keeps it open. Resolves with the id, '' when it is closed. */
   let closeDialog = null;
   function ask(o) {
     if (closeDialog) closeDialog('');
     return new Promise((resolve) => {
       const before = document.activeElement, others = [home, document.getElementById('play'), document.getElementById('build')].filter(Boolean);
       const finish = (id) => { if (closeDialog !== finish) return; closeDialog = null; veil.remove(); others.forEach((x) => { x.inert = false; }); if (before && before.isConnected && before.focus) before.focus({ preventScroll: true }); settle(); guard(); resolve(id); };
-      const press = (b) => { if (!b.check || b.check() !== false) finish(b.id); }, first = o.buttons[0];
+      const press = (b) => { if (!b.check || b.check(row[o.buttons.indexOf(b)], row) !== false) finish(b.id); }, first = o.buttons[0];
       const row = o.buttons.map((b, i) => btn(b.label, i || o.quiet ? 'plain' : 'main', () => press(b), { 'data-id': b.id || 'close' }));
-      const veil = el('div', { class: 'veil', onclick: (e) => { if (e.target === veil) finish(''); } }, el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title, onkeydown: (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) { e.preventDefault(); press(first); } } }, el('h2', {}, o.title), o.text ? el('p', {}, o.text) : null, o.body || null, el('div', { class: 'ways' }, row)));
+      const veil = el('div', { class: 'veil', onclick: (e) => { if (e.target === veil) finish(''); } }, el('div', { class: 'sheet ' + (o.cls || ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title, onkeydown: (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) { e.preventDefault(); press(first); } } }, el('h2', {}, o.title), o.text ? el('p', {}, o.text) : null, o.body || null, el('div', { class: 'ways' }, row)));
       closeDialog = finish; others.forEach((x) => { x.inert = true; }); document.body.append(veil); settle(); guard(); const f = o.focus || row[0]; f.focus({ preventScroll: true }); if (f.select) f.select();
     });
   }
+
+  /* How to play. The pictures come by themselves once, with the first house somebody opens; after that they wait behind the question mark. */
+  const kit = { el, pic, calm };
+  function howTo(known) {
+    Store.set('helped', 1); const g = Help.intro(kit, known === undefined ? Play.known(Math.min(LEVELS.length, reached() + 1)) : known), turn = (k, row) => { if (!g.step()) return; if (g.last()) { k.textContent = 'Anladım'; row[1].hidden = true; } return false; };
+    const closed = ask({ title: 'Nasıl oynanır?', cls: 'help', body: g.node, buttons: [{ id: 'ok', label: 'Devam', check: turn }, { id: '', label: 'Geç' }] }); g.start(); return closed;
+  }
+  /** Who lives in this very house and what they need. */
+  function whoIsWho(lv, known) {
+    const node = Help.folk(kit, lv, known), closed = ask({ title: 'Kim ne ister?', cls: 'help', body: node, buttons: [{ id: '', label: 'Tamam' }, { id: 'how', label: 'Nasıl oynanır?' }] }); paintAll(node); node.setAttribute('tabindex', '-1');
+    closed.then((id) => { if (id === 'how') howTo(known); });
+  }
+  const howLink = () => el('button', { type: 'button', class: 'how', 'data-go': 'how', onclick: (e) => { e.stopPropagation(); Sound.wake(); Sound.play('tick'); howTo(); } }, 'Nasıl oynanır?');
 
   /* ---------- screens ---------------------------------------------------------------------------------------------------------- */
   let screen = { name: '', arg: null, up: null, day: 0 }, playing = null;
@@ -178,7 +191,7 @@ const App = (function () {
     const dim = !next && LEVELS.findIndex((l, i) => d[i + 1].windows < 3) + 1, name = (n) => LEVELS[n - 1].name;
     const big = next ? [next, 'Devam', name(next), () => App.open(next)] : dim ? [dim, 'Karanlık pencere', name(dim), () => App.open(dim)] : ['60', 'Herkes uyudu', 'Bugünün evi seni bekler', () => showDay()];
     const main = el('button', { type: 'button', class: 'go', 'data-go': 'next', onclick: () => { Sound.wake(); Sound.play('tick'); big[3](); } }, el('i', {}, String(big[0])), el('span', {}, el('b', {}, big[1]), el('small', {}, big[2])), icon('right'));
-    const foot = el('div', { class: 'foot' }, main, tiles(), el('p', { class: 'fine' }, forgetful(), others()));
+    const foot = el('div', { class: 'foot' }, main, tiles(), el('p', { class: 'fine' }, forgetful(), howLink(), others()));
     const head = el('header', { class: 'top' }, el('h1', {}, 'Üst komşu'), soundButton()), pager = el('nav', { class: 'pager', 'aria-label': 'Sokaklar' }, prev, el('div', { class: 'where' }, t1, t2), after), node = el('div', { class: 'town' }, strip, head, pager, foot);
     /** Everything is measured, then the houses are put on the pavements. */
     function place(first) {
@@ -220,7 +233,7 @@ const App = (function () {
   function cover() {
     const lv = LEVELS[0], b = Rules.board(lv), start = () => { Sound.wake(); App.open(1); }; let G = null, bg = null, W = 0, H = 0, dpr = 1, from = now(), last = 0;
     const cv = el('canvas', { class: 'back', 'aria-hidden': 'true' }), h1 = el('h1', {}, 'Üst komşu'), go = el('button', { type: 'button', class: 'go', 'data-go': 'next', onclick: (e) => { e.stopPropagation(); start(); } }, el('b', {}, 'Başla'));
-    const friend = waiting(), foot = el('div', { class: 'foot' }, go, friend ? btn('Arkadaşının evi', 'plain', () => show('target', friend.t), { 'data-go': 'guest' }) : null, el('p', { class: 'fine' }, forgetful(), others())), node = el('div', { class: 'town cover', onclick: (e) => { if (!e.target.closest('button, a')) start(); } }, cv, el('header', { class: 'top' }, h1, soundButton()), foot);
+    const friend = waiting(), foot = el('div', { class: 'foot' }, go, friend ? btn('Arkadaşının evi', 'plain', () => show('target', friend.t), { 'data-go': 'guest' }) : null, el('p', { class: 'fine' }, forgetful(), howLink(), others())), node = el('div', { class: 'town cover', onclick: (e) => { if (!e.target.closest('button, a')) start(); } }, cv, el('header', { class: 'top' }, h1, soundButton()), foot);
     function place() {
       W = node.clientWidth; H = node.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2.5); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const wide = W / H >= 1.15, R0 = node.getBoundingClientRect(), a = h1.getBoundingClientRect(), z = foot.getBoundingClientRect(), y0 = wide ? 10 : a.bottom - R0.top + 6, y1 = wide ? H * 0.9 : z.top - R0.top - 26;
       const w = wide ? W * 0.52 : W; G = House.layout(lv, b, { x: 0, y: y0, w, h: y1 - y0, top: 62, foot: 6, side: 30, most: 250, broad: 1.3 }); bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const c = bg.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); House.street(c, G, { W, H, seed: 5, wide: true }); House.paint(c, G, { style: 0, seed: 7 }); stopCover(); from = now(); frame();
@@ -256,7 +269,7 @@ const App = (function () {
       if (id === 'back' && result) id = 'home'; half.drop(); if (pending && result && id !== 'send') show(); else o.onLeave(id, result);
     };
     const old = half.get(t), since = old && isInt(old.d, 0, 99999) ? old.d : Daily.today();
-    Play.open(lv, Object.assign({}, o, old ? { path: old.path, moves: old.m, tries: old.n, helped: old.h } : null, { onStep: (x) => { half.put(t, x, since); if (o.onStep) o.onStep(x); }, onDone: (r) => { result = r; if (o.onDone) o.onDone(r, since); half.drop(); }, onLeave: leave })); document.title = (lv.name ? lv.name + ' - ' : '') + 'Üst komşu'; settle(); guard(); if (old && old.m) toast('Kaldığın yerden devam.');
+    const known = Play.known(o.nr || lv.nr); Play.open(lv, Object.assign({}, o, { onHelp: () => { if (!closeDialog) whoIsWho(lv, known & Play.possible(lv)); } }, old ? { path: old.path, moves: old.m, tries: old.n, helped: old.h } : null, { onStep: (x) => { half.put(t, x, since); if (o.onStep) o.onStep(x); }, onDone: (r) => { result = r; if (o.onDone) o.onDone(r, since); half.drop(); }, onLeave: leave })); document.title = (lv.name ? lv.name + ' - ' : '') + 'Üst komşu'; settle(); guard(); if (!Store.get('helped', 0)) howTo(known); else if (old && old.m) toast('Kaldığın yerden devam.');
   }
 
   /* ---------- one house for many: the day, a house of a friend, a result from the streets ----------------------------------------------------- */

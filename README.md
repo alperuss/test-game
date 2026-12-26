@@ -6,6 +6,7 @@ Tarayıcıda oynanan üç küçük oyun. Kurmak yok, üyelik yok: https://alperu
 
 Bir bulmaca. Kapıda bekleyen kiracıları parmağınla dairelere yerleştir, kimse şikâyet etmesin. Gürültü en alta kadar iner, balık kokusu çatıya kadar çıkar, müzik bütün kata yayılır, su bir alt kata damlar. Herkes memnun olunca gece olur ve bir şaka çıkar.
 
+- **Nasıl oynanır:** İlk evde üç sayfalık resimli anlatım açılır. Her evdeki ? düğmesi, o evde kimin ne istediğini tek tek yazar.
 - **60 ev, altı sokak:** Yeni kiracılar yavaş yavaş gelir. Ne kadar az hamle yaparsan o kadar çok pencere yanar, en fazla üç.
 - **Bekçi:** Takılınca ipucu verir. Bir daha basarsan birini yerine koyar.
 - **Günün apartmanı:** Her gün yeni bir ev, herkese aynı. Pazar günü haftanın en zoru gelir.

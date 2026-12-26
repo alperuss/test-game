@@ -1,23 +1,37 @@
-/* Names and what people say. line: what somebody does and where it goes, for whoever comes back after a week. */
+/* Names, what people do, where they want to live, and what they shout. */
 const Texts = (function () {
   'use strict';
   const FOLK = {
-    k: { name: 'Can', line: 'Evde top oynar, alt katlar duyar.' },
-    s: { name: 'Nuri Bey', line: 'Uykusu hafif. Çıt çıksa uyanır.' },
-    f: { name: 'Fikret Usta', line: 'Balık kızartır, kokusu yukarı çıkar.' },
-    l: { name: 'Sevgi Hanım', line: 'Çamaşırları mis gibi koksun ister.' },
-    c: { name: 'Tekir', line: 'Balık nerede, o orada.' },
-    m: { name: 'Selim', line: 'Saz çalar, bütün kat dinler.' },
-    d: { name: 'Şükran Teyze', line: 'Müzik duyunca oynar, alt katlar duyar.' },
-    w: { name: 'Nermin Hanım', line: 'Çiçekleri çok sular, bir alt kata damlar.' },
-    o: { name: 'Vakvak', line: 'Tepesine su damlasın ister.' },
-    g: { name: 'Hüsnü Dede', line: 'Gürültü olmadan uyuyamaz.' },
-    h: { name: 'Halıcı Bekir', line: 'Halıları gürültüyü yutar. Islanmak istemez.' },
-    p: { name: 'Paşa', line: 'Gürültü duyunca şarkı söyler, bütün kat dinler.' },
-    x: { name: 'Karabaş', line: 'Balık kokusu alınca havlar, alt katlar duyar.' },
-    e: { name: 'Defne', line: 'Müzikle uyur, gürültüye ağlar.' },
-    z: { name: 'Bekçi', line: '' }
+    k: { name: 'Can' }, s: { name: 'Nuri Bey' }, f: { name: 'Fikret Usta' }, l: { name: 'Sevgi Hanım' }, c: { name: 'Tekir' }, m: { name: 'Selim' }, d: { name: 'Şükran Teyze' }, w: { name: 'Nermin Hanım' },
+    o: { name: 'Vakvak' }, g: { name: 'Hüsnü Dede' }, h: { name: 'Halıcı Bekir' }, p: { name: 'Paşa' }, x: { name: 'Karabaş' }, e: { name: 'Defne' }, z: { name: 'Bekçi' }
   };
+  /* What somebody does. The second sentence is the short one for the card, where the wish must fit in as well. */
+  const DOES = {
+    k: ['Top oynar, gürültüsü en alta kadar iner.', 'Topunun gürültüsü aşağı iner.'], f: ['Balık kızartır, kokusu en üste kadar çıkar.', 'Balığının kokusu yukarı çıkar.'], m: ['Saz çalar, bütün kat duyar.', 'Çalınca bütün kat duyar.'],
+    w: ['Çiçek sular, suyu hemen alttaki daireye damlar.', 'Suyu hemen alttaki daireye damlar.'], d: ['Müziği duyunca oynar, gürültüsü en alta kadar iner.', 'Oynayınca gürültüsü aşağı iner.'],
+    p: ['Gürültü duyunca şarkı söyler, bütün kat duyar.'], x: ['Balık kokusu alınca havlar, gürültüsü aşağı iner.'], h: ['Halıları gürültüyü keser, altına geçirmez.', 'Gürültüyü altına geçirmez.']
+  };
+  /* What must not reach somebody, and what must, said as a place in the house. */
+  const NOT = { 1: 'Üstünde gürültü yapan olmasın.', 2: 'Altında balık pişmesin.', 4: 'Katında müzik çalmasın.', 8: 'Hemen üstünde çiçek sulanmasın.' };
+  const YES = { 1: 'Üstünde gürültü yapan biri olsun.', 2: 'Altında balık pişsin.', 4: 'Katında müzik çalsın.', 8: 'Hemen üstünde çiçek sulansın.' };
+  const EASY = 'Bu evde her daireye razı.';
+  const bits = (m) => [1, 2, 4, 8].filter((x) => m & x);
+  /** Everything about somebody, line by line: [{ signs: [[kind, what]], text }]. known: the effects met so far (bits); the others are left out like their signs. */
+  function facts(letter, known) {
+    const w = Rules.WHO[letter], k = known === undefined ? 15 : known, out = [], does = Draw.signs(letter, k).filter((s) => s[0] === 'send' || s[0] === 'hear' || s[0] === 'stop');
+    if (does.length && DOES[letter]) out.push({ signs: does, text: DOES[letter][0] });
+    bits(w.needs & k).forEach((x) => out.push({ signs: [['need', x]], text: YES[x] })); bits(w.hates & k).forEach((x) => out.push({ signs: [['hate', x]], text: NOT[x] })); return out.length ? out : [{ signs: [], text: EASY }];
+  }
+  /** The same in one breath, for the card. */
+  function tell(letter, known) {
+    const w = Rules.WHO[letter], k = known === undefined ? 15 : known, does = DOES[letter] && Draw.signs(letter, k).some((s) => s[0] !== 'need' && s[0] !== 'hate') ? DOES[letter][DOES[letter].length - 1] : '';
+    const want = bits(w.needs & k).map((x) => YES[x]).concat(bits(w.hates & k).map((x) => NOT[x])); return (w.turns && w.needs ? want.concat(does) : [does].concat(want)).filter(Boolean).join(' ') || EASY;
+  }
+  /** Why somebody is angry, without the joke. source: letter of the one it comes from, '' if something is missing. free: one of the two can be moved. */
+  function reason(what, source, free) {
+    if (!source) return { 1: 'Üstünde gürültü yapan biri lazım.', 2: 'Altında balık pişmesi lazım.', 4: 'Katında müzik lazım.', 8: 'Hemen üstünde çiçek sulanması lazım.' }[what];
+    return name(source, 'in') + { 1: ' gürültüsü geliyor.', 2: ' balığı kokuyor.', 4: ' müziği geliyor.', 8: ' suyu damlıyor.' }[what] + (free ? ' Birini taşı.' : '');
+  }
   /* What they shout. Key: who, what reaches him (1 noise, 2 smell, 4 music, 8 water), who it really comes from.
      Without a third letter: it is missing. Nobody says "upstairs" here: it may come through the air shaft. */
   const GRUMBLE = {
@@ -66,8 +80,8 @@ const Texts = (function () {
   const withEnding = (name, how) => (how ? name + '’' + ending(name, how) : name);
   const name = (letter, how) => withEnding(FOLK[letter] ? FOLK[letter].name : '', how);
   const WORDS = {
-    undo: 'Geri al', again: 'Baştan', watch: 'Bekçi', place: 'Göster', back: 'Geri', mute: 'Ses', old: 'Buradan çıkmaz.', next: 'Devam',
-    say: 'Herkesi yerleştir, kimse küsmesin.', lost: 'Bu evin içinden ben de çıkamadım.', once: 'Tek seferde!'
+    undo: 'Geri al', again: 'Baştan', watch: 'Bekçi', place: 'Göster', help: 'Nasıl oynanır?', back: 'Geri', mute: 'Ses', old: 'Buradan çıkmaz.', next: 'Devam',
+    say: 'Herkesi yerleştir, kimse küsmesin.', lost: 'Bu evin içinden ben de çıkamadım.', done: 'Ev tamam!'
   };
-  return { FOLK, WORDS, grumble, name };
+  return { FOLK, WORDS, facts, tell, reason, grumble, name };
 })();

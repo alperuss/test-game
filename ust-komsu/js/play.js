@@ -21,6 +21,13 @@ function known(nr) {
   return knownUpTo[Math.min(nr, knownUpTo.length - 1)] || 15;
 }
 
+/** The effects somebody in this house can really cause. A sign for anything else would only send the player looking for it. What somebody
+    needs stays even if nobody here can give it: that is how one finds out who has to sleep outside. */
+function possible(lv) {
+  const all = [...lv.who, ...lv.rows.join('')].map((x) => Rules.WHO[x]).filter(Boolean); let m = 0, old = -1; all.forEach((w) => { m |= w.sends || 0; });
+  while (m !== old) { old = m; all.forEach((w) => { if (w.turns && m & w.turns[0]) m |= w.turns[1]; }); } all.forEach((w) => { m |= w.needs || 0; }); return m;
+}
+
 /* ---------- state --------------------------------------------------------------------------------------------- */
 let root = null, el = {}, canvas = null, ctx = null, bg = null, W = 0, H = 0, dpr = 1, calm = false;
 let on = false, raf = 0, last = 0, drawn = 0, idleFrom = 0;
@@ -28,7 +35,7 @@ let level = null, o = {}, b = null, G = null, Q = null, signsKnown = 15, st = nu
 let people = [], hits = [], stops = [], runs = [], history = [], stash = null, moves = 0, hints = 0, helped = 0, tries = 1, opened = 0, order = [], before = '';
 let mode = 'play', settleAt = 0, scene = null, sceneOf = null, sceneS = 0, speed = 1, fresh = false, shownAt = 0, jokeOn = false, leaving = '', leaveTimer = 0, guardTo = 0, guardMax = 0, hushTo = 0, byHint = false, result = null;
 let sharpest = 2.5, slowness = 0, slowN = 0;               // a phone that cannot keep up gets fewer points instead of fewer pictures
-let skipTo = false, night = 0, enter = 0, held = null, pointer = null, preview = null, bits = [], shakes = {}, hush = 0, spoken = {}, hint = null, sayKey = '', flash = null, off = {};
+let skipTo = false, night = 0, enter = 0, held = null, pointer = null, preview = null, bits = [], shakes = {}, hush = 0, due = 0, spoken = {}, hint = null, sayKey = '', flash = null, off = {};
 
 /* ---------- its own piece of page -------------------------------------------------------------------------------- */
 const ICON = {
@@ -41,14 +48,14 @@ function build() {
   const T = Texts.WORDS;
   root.innerHTML = '<canvas class="pic"></canvas><div class="ui"><header><button class="ic" data-do="back" aria-label="' + T.back + '">' + ICON.back + '</button><b class="nr"></b><div class="ttl"><span></span><small></small></div>' +
     '<div class="moves" role="img"><i></i><i></i><i></i></div><button class="ic" data-do="mute" aria-label="' + T.mute + '">' + ICON.mute + '</button></header><div class="stage"></div><div class="bench"><div class="score" hidden><i></i><i></i><i></i><span></span></div></div>' +
-    '<div class="card" aria-live="polite"><canvas class="who"></canvas><p></p><canvas class="does"></canvas></div><div class="foot"><button data-do="undo">' + T.undo + '</button><button data-do="again">' + T.again + '</button><button data-do="hint" class="hint"><canvas></canvas><span></span></button></div><div class="foot end" hidden></div></div>';
+    '<div class="card" aria-live="polite"><canvas class="who"></canvas><p></p><canvas class="does"></canvas></div><div class="foot"><button data-do="undo">' + T.undo + '</button><button data-do="again">' + T.again + '</button><button data-do="help" class="help" aria-label="' + T.help + '">?</button><button data-do="hint" class="hint"><canvas></canvas><span></span></button></div><div class="foot end" hidden></div></div>';
   const q = (s) => root.querySelector(s);
   el = { nr: q('.nr'), t1: q('.ttl span'), t2: q('.ttl small'), moves: q('.moves'), stage: q('.stage'), bench: q('.bench'), score: q('.score'), card: q('.card'), who: q('.who'), text: q('.card p'), does: q('.does'), foot: q('.foot'), end: q('.end'), hint: q('.hint'), undo: q('[data-do=undo]'), again: q('[data-do=again]'), mute: q('[data-do=mute]') };
   canvas = q('.pic'); ctx = canvas.getContext('2d'); bg = document.createElement('canvas');
   root.addEventListener('click', (e) => {
     const k = e.target.closest('button'); if (!k) return; Sound.wake(); idleFrom = now(); kick();
     if (k.dataset.go !== undefined) return leave(k.dataset.go, k);
-    const act = { back: () => goAway('back'), mute, undo, again, hint: askBekci }[k.dataset.do]; if (act) act();
+    const act = { back: () => goAway('back'), mute, undo, again, help: () => { cancel(); pointer = null; ask(o.onHelp); }, hint: askBekci }[k.dataset.do]; if (act) act();
   });
   canvas.addEventListener('pointerdown', (e) => { if (held && !e.isPrimary) return; e.preventDefault(); if (pointer !== null) up(); pointer = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* gone already */ } down(e.clientX, e.clientY); });
   canvas.addEventListener('pointermove', (e) => { if (e.pointerId === pointer) move(e.clientX, e.clientY); });
@@ -64,7 +71,7 @@ function build() {
 
 /* ---------- opening and closing ------------------------------------------------------------------------------------ */
 function open(lv, options) {
-  build(); level = lv; o = options || {}; st = House.style(o.style); calm = !!media.matches; signsKnown = known(o.nr || lv.nr);
+  build(); level = lv; o = options || {}; st = House.style(o.style); calm = !!media.matches; signsKnown = known(o.nr || lv.nr) & possible(lv); due = 0;
   clearTimeout(leaveTimer); on = true; root.hidden = false; document.body.classList.add('playing');
   tries = o.tries || 1; helped = o.helped ? 1 : 0; stash = null; opened = performance.now(); spoken = {};
   el.nr.textContent = o.nr || ''; el.nr.hidden = !o.nr; el.t1.textContent = o.title || st.name; el.t2.textContent = o.sub || ''; el.t2.hidden = !o.sub;
@@ -134,6 +141,7 @@ const letters = () => { const at = new Array(b.n).fill(''); people.forEach((p) =
 const inFlat = (i) => people.find((p) => p.cell === i);
 /** Everything travels anew. What was there already stays, what is new sets out after wait seconds. */
 function change(wait) {
+  due = 0;
   const at = letters(), waves = [], t = now() + (wait || 0), old = new Map(hits.map((h) => [h.key, h])); let end = t; Rules.run(b, at, waves); hits = []; stops = []; runs = [];
   waves.forEach((w) => {
     let far = null, begun = 0;
@@ -154,11 +162,11 @@ function change(wait) {
   });
   hint = null; root.classList.remove('hinted');
   if (mode === 'play' && Rules.solved(b, at, people.length)) win(end);
-  buttons();
+  buttons(); return end;
 }
 function arrived(j, t) { let m = 0; for (const h of hits) if (h.j === j && h.when <= t) m |= h.what; return m; }
 /** Who really causes it: the nearest of those whose noise (smell, music, water) reaches flat j. */
-function culprit(j, what) { const l = hits.filter((h) => h.j === j && h.what === what).sort((x, y) => x.k - y.k)[0], p = l && inFlat(l.from); return p ? p.t : ''; }
+function culprit(j, what) { const l = hits.filter((h) => h.j === j && h.what === what).sort((x, y) => x.k - y.k)[0], p = l && inFlat(l.from); return p || null; }
 const wants = (p) => Rules.WHO[p.t];
 
 /* ---------- moving somebody --------------------------------------------------------------------------------------------------- */
@@ -179,12 +187,17 @@ function takeUp(path, n) {
 }
 /** p moves into flat i (or back to the pavement with -1). Whoever lives there takes his place. from: where he drops from. */
 function put(p, i, drop) {
-  history.push(snapshot()); moves++; stash = null; people.forEach((q) => { q.fresh = false; });
+  hush = 0; history.push(snapshot()); moves++; stash = null; people.forEach((q) => { q.fresh = false; });
   const there = i >= 0 ? people.find((q) => q.cell === i && q !== p) : null; if (there) { there.cell = p.cell; there.seat = -1; there.sqv = 7; if (p.cell < 0) there.av += 2; }
   p.cell = i; p.seat = -1; let wait = 0;
   if (i >= 0) { const q = spot(p), high = q.y - p.y; if (drop && high > 4 && !calm) { wait = clamp(Math.sqrt(high / 1500), 0.05, 0.3); p.fall = { t0: now(), len: wait, x: p.x, y: p.y }; Sound.play('fall'); } else land(p); }
   else { Sound.play('back'); p.sqv = -4; }
-  change(wait); tell();
+  due = change(wait) + 0.45; tell();
+}
+/** Everybody has a flat and still it is not over: whoever is unhappy says why, or it would look as if nothing were wrong. */
+function whyNot() {
+  due = 0; if (held || hint || mode !== 'play' || people.filter((p) => p.cell < 0).length > b.spare) return; const sad = people.filter((p) => p.mood === 'mad' || p.mood === 'sad');
+  if (sad.length && !sad.some((p) => sayKey.startsWith('grumble') && sayKey.endsWith(':' + p.id))) grumble(sad.find((p) => p.mood === 'mad') || sad[0]);
 }
 function land(p) { p.fall = null; p.sqv = -12; Sound.play('drop'); Sound.buzz(14); const q = spot(p); if (p.cell >= 0) shake(p.cell); dust(q.x, q.y, 9); }
 function shake(i, len) { const t = now(); if (!shakes[i] || t - shakes[i] > (len || 0)) { shakes[i] = t; } }
@@ -232,12 +245,12 @@ function card(key, html, face, signsOf, tone) {
     stand under his feet as well. */
 function fitCard() { const p = el.text, does = el.does.style; p.style.fontSize = ''; let s = parseFloat(getComputedStyle(p).fontSize); const room = el.card.clientHeight - 6; while (s > 11 && (p.scrollHeight > room || p.scrollWidth > p.clientWidth + 1)) { s -= 0.5; p.style.fontSize = s + 'px'; if (s < 14 && does.display !== 'none') { does.display = 'none'; fitCard(); return; } } }
 /** Who that is. An old tenant has one sentence more. */
-function talk(p) { if (!p) { welcome(); return; } const f = Texts.FOLK[p.t]; card(p.t + p.v + p.fixed, '<b>' + f.name + '.</b> ' + f.line + (p.fixed ? ' ' + Texts.WORDS.old : ''), [p.t, p.v, 'calm'], p.t); }
+function talk(p) { if (!p) { welcome(); return; } const f = Texts.FOLK[p.t]; card(p.t + p.v + p.fixed, '<b>' + f.name + '.</b> ' + Texts.tell(p.t, signsKnown) + (p.fixed ? ' ' + Texts.WORDS.old : ''), [p.t, p.v, 'calm'], p.t); }
 /** Somebody complains. The cause is looked up, never guessed. */
 function grumble(p) {
   const w = wants(p), g = arrived(p.cell, now()), bad = (w.hates & g) || (w.needs & ~g), what = [1, 2, 4, 8].find((x) => bad & x); if (!what) return;
-  const from = w.hates & what && g & what ? culprit(p.cell, what) : '', key = p.t + what + from, n = spoken[key] = (spoken[key] === undefined ? -1 : spoken[key]) + 1;
-  card('grumble' + key + n + p.id, '<b>' + Texts.name(p.t) + ':</b> ' + Texts.grumble(p.t, what, from, n), [p.t, p.v, p.mood], '');
+  const by = w.hates & what && g & what ? culprit(p.cell, what) : null, from = by ? by.t : '', key = p.t + what + from, n = spoken[key] = (spoken[key] === undefined ? -1 : spoken[key]) + 1;
+  card('grumble' + key + n + ':' + p.id, '<b>' + Texts.name(p.t) + ':</b> ' + Texts.grumble(p.t, what, from, n) + '<small class="why">' + Texts.reason(what, from, !p.fixed || !!(by && !by.fixed)) + '</small>', [p.t, p.v, p.mood], '');
 }
 
 /* ---------- the finger ---------------------------------------------------------------------------------------------------------------- */
@@ -323,14 +336,14 @@ function showJoke() {
   jokeOn = true; shownAt = performance.now(); card('joke', safe(scene.scene.text(scene.d, sceneOf)), scene.scene.face(scene.d, sceneOf), '', 'joke');
   [...el.score.children].forEach((x, i) => { if (i < 3) { x.className = i < result.windows ? 'lit' : ''; x.style.animationDelay = i * 0.16 + 's'; if (i < result.windows) setTimeout(() => { if (on && mode === 'end') Sound.play('window', i, 0); }, 120 + i * 160); } });
   const line = ask(o.verdict, Object.assign({}, result)) || '';
-  el.score.lastChild.textContent = line || (result.windows === 3 ? moves + ' hamle. ' + (tries > 1 ? tries + '. denemede.' : Texts.WORDS.once) : moves > par ? moves + ' hamle. En azı ' + par + '.' : moves + ' hamle, bekçiyle.'); el.score.hidden = false;
+  el.score.lastChild.textContent = line || Texts.WORDS.done + ' ' + moves + ' hamle' + (result.windows === 3 ? (tries > 1 ? ', ' + tries + '. denemede.' : '.') : moves > par ? ', en azı ' + par + '.' : ', bekçiyle.'); el.score.hidden = false;
 }
 
 /* ---------- a frame --------------------------------------------------------------------------------------------------------------------------- */
 function kick() { if (on && !raf) { el.hint.classList.remove('nudge'); last = 0; raf = requestAnimationFrame(frame); } }
 function frame(ms) {
   raf = 0; if (!on) return; const t = now(); if (!last) last = t - 0.016;
-  const lively = !!held || mode !== 'play' || enter > 0 || bits.length > 0 || hits.some((h) => !h.done) || people.some((p) => p.fall || Math.abs(p.sqv) > 0.05 || Math.abs(p.av) > 0.02 || Math.abs(p.ang) > 0.004 || !p.still);
+  const lively = !!held || !!due || mode !== 'play' || enter > 0 || bits.length > 0 || hits.some((h) => !h.done) || people.some((p) => p.fall || Math.abs(p.sqv) > 0.05 || Math.abs(p.av) > 0.02 || Math.abs(p.ang) > 0.004 || !p.still);
   const rest = calm ? ((o.first || o.nr <= 3) && !moves && mode === 'play' ? handAfter() + 0.1 : 0.4) : mode === 'end' ? 20 : REST, tired = mode === 'end' ? jokeOn && performance.now() - shownAt > (calm ? 4 : rest) * 1000 && t - idleFrom > rest : !lively && t - idleFrom > rest;
   if (tired) { drawAll(t, 0); if (mode === 'play' && !calm) el.hint.classList.add('nudge'); return; }                                                                                         // nothing moves any more: no loop
   raf = requestAnimationFrame(frame); if (!lively && t - drawn < 0.031) return;                                                    // only breathing: half the frames are enough
@@ -340,6 +353,7 @@ function step(t, dt) {
   if (mode === 'settle' && t >= settleAt) nightFalls(t);
   if (mode === 'end') { sceneS += dt * speed; if (skipTo) { sceneS = Math.max(sceneS, jokeStart()); skipTo = false; } if (!jokeOn && sceneS >= jokeStart()) { sceneS = jokeStart(); speed = 1; showJoke(); } }
   night += ((mode === 'end' ? 1 : 0) - night) * (1 - Math.exp(-dt * (mode === 'end' ? 7 : 12))); enter *= Math.exp(-dt * 11); if (enter < 0.004) enter = 0;
+  if (due && t > due) whyNot();
   hits.forEach((h) => { if (!h.done && t >= h.when) { h.done = true; const p = inFlat(h.from); if (mode !== 'end') Sound.play(h.what === 1 && p && p.t === 'x' ? 'bark' : h.what, h.k, 0.055); if (h.what === 1) shake(h.j); if (h.what === 8 && !calm) { const q = rect(G, h.j); for (let i = 0; i < 5; i++) bit({ kind: 'drop', x: q.x + q.w * 0.31, y: floorOf(G, h.j) - 4, vx: (i - 2) * 26, vy: -60, g: 260, r: 2.4, life: 0.4 }); } } });
   people.forEach((p) => {
     p.still = true;
@@ -491,11 +505,10 @@ function flashThing(t) {
   c.save(); c.globalAlpha = calm ? 0.9 : Math.abs(Math.sin(f * 3.6)) * Math.min(1, (3 - f) * 3); c.strokeStyle = '#ffd34d'; c.lineWidth = 5; L.forEach((r) => { c.beginPath(); rr(c, r[0], r[1], r[2], r[3], 5); c.stroke(); }); c.restore();
 }
 /** In the first house a hand shows how it is done: somebody, and where he belongs. In the next two only if nothing happens for a long time. */
-const handAfter = () => (o.nr === 1 ? 1.1 : o.first ? 2.5 : 9), handDue = (t) => (o.first || (o.nr && o.nr <= 3)) && mode === 'play' && !held && !moves && t - idleFrom > handAfter();
+const handAfter = () => (o.nr === 1 ? 1.1 : o.first ? 2.5 : 9), handDue = (t) => (o.first || (o.nr && o.nr <= 3)) && mode === 'play' && !held && !moves && !root.inert && t - idleFrom > handAfter();
 function hand(t) {
   const h = plainHint(); if (!h) return; const p = people.find((q) => !q.fixed && q.t === h.who && q.cell === h.wrong); if (!p) return; const z = rect(G, h.place), f = calm ? 0.5 : (t % 2.4) / 1.6, e = f > 1 ? 1 : f * f * (3 - 2 * f), c = ctx;
-  c.save(); c.globalAlpha = f > 1 ? Math.max(0, 1 - (f - 1) * 3) : Math.min(1, f * 6); c.translate(lerp(p.x + p.h * 0.1, z.x + z.w * 0.56, e), lerp(p.y - p.h * 0.45, z.y + z.h * 0.6, e)); c.rotate(-0.3);
-  solid(c, (k) => { k.moveTo(-8, 6); k.arc(0, 6, 8, Math.PI, 0); k.lineTo(8, 24); k.quadraticCurveTo(16, 18, 21, 26); k.quadraticCurveTo(30, 24, 31, 34); k.quadraticCurveTo(38, 34, 36, 44); k.lineTo(31, 62); k.lineTo(-11, 62); k.quadraticCurveTo(-22, 44, -20, 33); k.quadraticCurveTo(-14, 28, -8, 38); k.closePath(); }, '#ffd0a8', -5); c.restore();
+  c.save(); c.globalAlpha = f > 1 ? Math.max(0, 1 - (f - 1) * 3) : Math.min(1, f * 6); c.translate(lerp(p.x + p.h * 0.1, z.x + z.w * 0.56, e), lerp(p.y - p.h * 0.45, z.y + z.h * 0.6, e)); Draw.finger(c); c.restore();
 }
 
 /* ---------- for the tests: the same way a finger goes ------------------------------------------------------------------------------------------------ */
@@ -521,5 +534,5 @@ function state() {
 /** What one frame costs in milliseconds, for a look at slow phones. */
 function cost(n) { const a = performance.now(); for (let i = 0; i < (n || 60); i++) drawAll(now() + i / 60); return (performance.now() - a) / (n || 60); }
 window.__game = { levels: LEVELS, state, solve, cost, open: (nr) => { if (typeof App !== 'undefined' && App.open) App.open(nr); else open(LEVELS[nr - 1], { nr }); return state(); } };
-return { open, close, known, windows, state, solve };
+return { open, close, known, possible, windows, state, solve };
 })();

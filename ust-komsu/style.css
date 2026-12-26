@@ -37,13 +37,14 @@ body.playing { overflow: hidden; overscroll-behavior: none; }
 #play .card { grid-area: card; background: var(--paper); border-radius: 14px; height: 54px; margin-top: 4px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; overflow: hidden; }
 #play .card .who { width: 44px; height: 44px; flex: none; } #play .card .does { height: 40px; flex: none; }
 #play .card p { flex: 1; min-width: 0; font-size: 16px; line-height: 1.18; text-wrap: pretty; } #play .card b { font-weight: 700; }
-#play .card small { display: block; font-size: .82em; font-weight: 600; opacity: .72; }
+#play .card small { display: block; font-size: .82em; font-weight: 600; opacity: .72; } #play .card .why { font-size: .92em; opacity: 1; }
 #play .card.joke { background: var(--gold); }
 #play .foot { grid-area: foot; display: flex; gap: 8px; margin-top: 8px; height: 50px; min-width: 0; }
 #play .foot button { flex: 1 1 0; min-width: 0; border-radius: 14px; background: rgba(255, 246, 230, .6); font-weight: 600; font-size: 17px; height: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
 #play .foot button:active { transform: translateY(2px); }
 #play .foot button:disabled { opacity: .42; cursor: default; }
 #play .hint { flex-grow: 1.25 !important; background: var(--ink) !important; color: var(--paper); display: flex; align-items: center; justify-content: center; gap: 8px; }
+#play .foot .help { flex: 0 0 50px; padding: 0; background: var(--paper); font-weight: 700; font-size: 25px; line-height: 1; }
 #play .hint canvas { width: 36px; height: 36px; flex: none; } #play .hint.two { background: var(--gold) !important; color: var(--ink); }
 #play .end button { background: rgba(255, 246, 230, .3); color: var(--paper); animation: k-in .4s backwards; }
 #play .end .big { flex-grow: 1.9; background: var(--paper); color: var(--ink); position: relative; }
@@ -58,9 +59,9 @@ body.playing { overflow: hidden; overscroll-behavior: none; }
 @keyframes k-go { to { background-position: left; } }
 @media (max-height: 640px) {
   #play header { height: 42px; } #play .card { height: 44px; margin-top: 2px; } #play .card .who { width: 36px; height: 36px; } #play .card p { font-size: 15px; }
-  #play .foot { margin-top: 6px; height: 44px; } #play .foot button { height: 44px; font-size: 16px; } #play .hint canvas { width: 32px; height: 32px; } #play .score { height: 36px; }
+  #play .foot { margin-top: 6px; height: 44px; } #play .foot button { height: 44px; font-size: 16px; } #play .hint canvas { width: 32px; height: 32px; } #play .foot .help { flex-basis: 44px; font-size: 22px; } #play .score { height: 36px; }
 }
-@media (max-width: 350px) { #play header { gap: 6px; } #play .ttl span { font-size: 16px; } #play .ttl small { font-size: 12px; } #play .card { gap: 8px; padding-right: 8px; } #play .foot { gap: 6px; } #play .foot button { font-size: 15px; } }
+@media (max-width: 350px) { #play .score { font-size: 14px; padding: 0 9px 0 8px; gap: 4px; } #play .score i { width: 15px; height: 21px; } #play .score span { margin-left: 3px; } #play header { gap: 6px; } #play .ttl span { font-size: 16px; } #play .ttl small { font-size: 12px; } #play .card { gap: 8px; padding-right: 8px; } #play .foot { gap: 6px; } #play .foot button { font-size: 15px; } #play .foot .hint { gap: 5px; } #play .hint canvas { width: 28px; height: 28px; } }
 @media (min-aspect-ratio: 115/100) {
   #play .ui { grid-template: "stage head" auto "stage bench" 1fr "stage card" auto "stage foot" auto / minmax(0, 1fr) minmax(310px, 42%); column-gap: 14px; }
 }
