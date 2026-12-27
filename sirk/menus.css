@@ -1,0 +1,13 @@
+/* Menus: one low resolution picture, real buttons lie on it without a look of their own. */
+#home { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: #170f22; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+#home.over { background: none; }
+#home.play { background: none; pointer-events: none; }
+#home canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; pointer-events: none; }
+#home .hit { position: absolute; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; appearance: none; -webkit-appearance: none; }
+#home .hit:focus { outline: none; }
+#home .hit:focus-visible { outline: 3px solid #fffdf0; outline-offset: 1px; box-shadow: 0 0 0 7px #170f22; }
+#home .field { position: absolute; margin: 0; padding: 8px 10px; box-sizing: border-box; border: 0; border-radius: 0; background: #fffdf0; color: #170f22; font: 600 17px/1.35 "Pixelify Sans", ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, monospace; resize: none; outline: 3px solid #170f22; user-select: text; -webkit-user-select: text; appearance: none; -webkit-appearance: none; }
+#home .field:focus { outline-color: #cf343f; }
+#home .field::placeholder { color: #8f5b39; opacity: 1; }
+#home .sr, .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#insets { position: absolute; visibility: hidden; pointer-events: none; width: 0; height: 0; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }

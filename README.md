@@ -1,6 +1,16 @@
 # Mahallenin oyunları
 
-Tarayıcıda oynanan üç küçük oyun. Kurmak yok, üyelik yok: https://alperuss.github.io/test-game/
+Tarayıcıda oynanan dört küçük oyun. Kurmak yok, üyelik yok: https://alperuss.github.io/test-game/
+
+## Sirk geldi
+
+Eski salon oyunlarının havasında, tek dokunuşla oynanan bir sirk. Dokununca zıplarsın, basılı tutunca daha yükseğe zıplarsın.
+
+- **Beş gösteri:** Aslan Minnoş'la alevli çember, toptan topa atlama, ipte kediler, dört nala at, trapez.
+- **Turne:** 8 şehir, 40 perde, üçer yıldız. Üç canın var, düşünce son tabeladan devam edersin.
+- **Bitmeyen gösteri:** Düşene kadar sürer, gittikçe hızlanır. Program her gün yenidir ve herkese aynıdır.
+- **Arkadaşına yolla:** Puanını linkle gönder, o da aynı gösteriye çıksın. Adlar ve puanlar linkin içindedir, bir sunucuya yazılmaz.
+- **Kostümler:** Bütün puanların birikir ve yeni kostümler açar.
 
 ## Üst komşu
 
@@ -34,12 +44,15 @@ Tek dokunuşla oynanan bir refleks oyunu. Gece saat üç, dayı horluyor, sen de
 
 ## Dosyalar
 
-- `index.html`: üç oyundan birini seçtiren açılış sayfası
+- `index.html`: dört oyundan birini seçtiren açılış sayfası
+- `sirk/`: Sirk geldi (her gösteri `js/acts/` içinde ayrı bir dosya, turne `js/tour.js` içinde)
 - `ust-komsu/`: Üst komşu (kurallar `js/rules.js`, evler `js/levels.js` ve `js/daily.js` içinde)
 - `muhtar-kim/`: Muhtar kim? (her mini oyun `js/games/` içinde ayrı bir dosya)
 - `dayi/`: Dayı uyuyor
 - `resim/`: açılış sayfasının ve link önizlemelerinin resimleri
 
 Üst komşu'nun linkleri evlerin yalnızca numarasını taşır. Bu yüzden `levels.js` ve `daily.js` içindeki evlerin yeri değişmemeli, yoksa eski linkler başka evi açar.
+
+Sirk geldi'nin linkleri yalnızca günü taşır. Gösterilerin kuralları ya da programı değişirse `sirk/js/tour.js` içindeki `Tour.VERSION` bir artırılmalı, o zaman eski linkler bunu nazikçe söyler.
 
 Derleme yok. Bilgisayarda denemek için `index.html` dosyasını tarayıcıda açman yeter.
