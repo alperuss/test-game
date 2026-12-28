@@ -55,4 +55,6 @@ Tek dokunuşla oynanan bir refleks oyunu. Gece saat üç, dayı horluyor, sen de
 
 Sirk geldi'nin linkleri yalnızca günü taşır. Gösterilerin kuralları ya da programı değişirse `sirk/js/tour.js` içindeki `Tour.VERSION` bir artırılmalı, o zaman eski linkler bunu nazikçe söyler.
 
+Sirk geldi'de çarpışmalar resimlerin kendi dış çizgisine bakar: `sirk/js/shapes.js` resimlerden ölçülmüştür, elle değiştirilmez. `sirk/js/sprites.js` içindeki bir resim değişirse bu dosya da yeniden ölçülmelidir.
+
 Derleme yok. Bilgisayarda denemek için `index.html` dosyasını tarayıcıda açman yeter.

@@ -18,21 +18,21 @@
      Zıpır is painted with materials: 1 2 jacket and its shade, 3 4 trousers, 5 6 shoes,
      7 0 sleeves, 8 9 hair, G gloves. A costume says which colours they are and adds
      hats, capes and helmets, so the outline changes too. */
-  const hatRows = (all, dx, dy) => (p, x, y, t, low) => { const rows = low ? all.filter((r, i) => i === 0 || i >= all.length - 4) : all; p.rows(x + dx, y + dy - rows.length + 1, rows.map((r, j) => t ? shift(r, Math.round(t * (rows.length - 1 - j) / 4)) : r)); };
+  const hatRows = (all, dx, dy, flat) => (p, x, y, t, low) => { const rows = !low ? all : flat !== undefined ? all.slice(all.length - flat) : all.filter((r, i) => i === 0 || i >= all.length - 4); p.rows(x + dx, y + dy - rows.length + 1, rows.map((r, j) => t ? shift(r, Math.round(t * (rows.length - 1 - j) / 4)) : r)); };
   const shift = (r, n) => n > 0 ? '.'.repeat(n) + r : n < 0 ? (r.slice(-n) + '.'.repeat(-n)) : r;
   const WEAR = {
     klasik: { m: { 1: 'y', 2: 'o', 3: 'u', 4: 'v', 5: 'r', 6: 'R', 7: 'y', 0: 'o', 8: 'P', 9: 'v', G: 'w' }, buttons: 'r', ruff: 1,
-      hat: hatRows(['...ww..', '...wc..', '...r...', '..rrr..', '..ccc..', '..rrR..', '.rrrrR.', '.cccccC'], -4, 0) },
+      hat: hatRows(['...ww..', '...wc..', '...r...', '..rrr..', '..ccc..', '..rrR..', '.rrrrR.', '.cccccC'], -4, 0), stump: hatRows(['..rrR..', '.rrrrR.', '.cccccC'], -4, 0, 0) },
     kaptan: { m: { 1: 'u', 2: 'v', 3: 'w', 4: 'C', 5: 'v', 6: 'k', 7: 'u', 0: 'v', 8: 'o', 9: 'S', G: 'w' }, buttons: 'y', collar: 'w',
-      hat: hatRows(['.wwwwwwww.', 'wwwwwwwwwC', '.wwwywwwC.', '..vvyvvv..', '..uuuuvvkk'], -5, 1) },
+      hat: hatRows(['.wwwwwwww.', 'wwwwwwwwwC', '.wwwywwwC.', '..vvyvvv..', '..uuuuvvkk'], -5, 1, 3) },
     asci: { m: { 1: 'w', 2: 'C', 3: 'r', 4: 'R', 5: 'e', 6: 'v', 7: 'w', 0: 'C', 8: 'b', 9: 'B', G: 'p' }, buttons: 'e', collar: 'r', apron: 1,
-      hat: hatRows(['..www.ww..', '.wwwwwwwC.', 'wwwwwwwwwC', 'wwwwwwwwwC', '.wwwwwwCC.', '..wCwwCC..', '..wCwwCC..', '..ccccCC..'], -5, 0) },
+      hat: hatRows(['..ww.www..', '.wwwwwwwC.', '.wwwwwwwC.', '..wCwCwC..', '..ccccCC..'], -5, 0, 2) },
     kovboy: { m: { 1: 'r', 2: 'R', 3: 'U', 4: 'u', 5: 'b', 6: 'B', 7: 'c', 0: 'C', 8: 'y', 9: 's', G: 's' }, vest: 1, scarf: 'l',
-      hat: hatRows(['...ssassS...', '...assssS...', '...assssS...', '...RRRRRR...', 's..assssS..S', 'sssasssssSSS', '..sSSSSSSS..'], -6, 2) },
+      hat: hatRows(['...ssassS...', '...assssS...', '...assssS...', '...RRRRRR...', 's..assssS..S', 'sssasssssSSS', '..sSSSSSSS..'], -6, 2, 4) },
     tavuk: { m: { 1: 'w', 2: 'C', 3: 'w', 4: 'C', 5: 'o', 6: 'r', 7: 'w', 0: 'C', 8: 'w', 9: 'C', G: 'w' }, bird: 1, keep: 1,
       hat: hatRows(['...rr.rr.', '..rrrrrrr', '..rRrrRrr', '.wwwwwwww'], -5, 1) },
     sihirbaz: { m: { 1: 'P', 2: 'v', 3: 'e', 4: 'v', 5: 'y', 6: 's', 7: 'P', 0: 'v', 8: 'e', 9: 'v', G: 'w' }, cape: 'r', shirt: 1,
-      hat: hatRows(['..PPPPPPv..', '..PpPPPPv..', '..PpPPPPv..', '..PpPPPPv..', '..yyyyyyo..', '..PPPPPvv..', 'PPPPPPPPPvv'], -5, 1) },
+      hat: hatRows(['..PPPPPPv..', '..PpPPPPv..', '..PpPPPPv..', '..yyyyyyo..', '..PPPPPvv..', 'PPPPPPPPPvv'], -5, 1, 3) },
     astronot: { m: { 1: 'w', 2: 'e', 3: 'w', 4: 'e', 5: 'o', 6: 'R', 7: 'w', 0: 'e', 8: 'o', 9: 'R', G: 'o' }, helmet: 1, pack: 1, keep: 1 },
     yildiz: { m: { 1: 'y', 2: 'o', 3: 'P', 4: 'v', 5: 'w', 6: 'C', 7: 'Y', 0: 'y', 8: 'b', 9: 'B', G: 'p' }, afro: 1, glasses: 1, flare: 1, keep: 1, shiny: 1 }
   };
@@ -44,7 +44,7 @@
   const HEAD = ['...wccccc..', '.8wccccccc.', '88wcccccccc', '988ccccccccC'.slice(0, 11), '88ccccccccC', '988cccccCC.', '.9.ccccCC..', '....CCC....'];
   const head = (p, x, y, q, K) => {
     const X0 = x - 5, Y0 = y - 8;
-    if (K.afro) { p.blob(x - 0.5, y - 6.5, 8.4, 7.6, ['S', '8', '9'], [-0.7, 0.5]); for (const s of [[-7, -9], [-3, -13], [3, -13], [6, -9], [-7, -4]]) p.disc(x + s[0], y + s[1], 1.6, 1.6, '8'); }
+    if (K.afro) { const u = q.low ? 2 : 0; p.blob(x - 0.7, y - 5.6 + u, 7.1, 6.4 - u, ['S', '8', '9'], [-0.7, 0.5]); for (const s of [[-6, -8], [-3, -10.6], [2, -10.6], [5, -8.4], [-6.5, -4]]) p.disc(x + s[0], y + s[1] + u * 1.6, 1.4, 1.4, '8'); } // no higher and wider than a hat: he goes under lamps and through rings with it
     p.rows(X0, Y0, q.back ? HEAD.map(r => r.replace(/[cw]/g, '8').replace(/C/g, '9')) : HEAD);
     if (K.afro) p.rows(X0, Y0 - 1, ['..88888888', '..88888...', '888.......', '88........']);
     if (K.bird) { p.rows(X0, Y0, ['...wwwwww..', '..wwwwwww..', '.wwww......', '.wwww......', '.wwww......', '.CwwwC.....', '..CCwwCCC..', '...CCCCC...']); }
@@ -66,7 +66,7 @@
     else p.rows(X0 + 2, Y0 - 1, ['8.....', '.wcccc']); // one hair stands up
     if (K.helmet) { // glass ball, the light sits on it
       const cx = x + 0.5, cy = y - 4.5; for (let a = 0; a < 80; a++) { const s = a / 80 * 6.2832; p.set(cx + Math.cos(s) * 7.3, cy + Math.sin(s) * 7, Math.sin(s) + Math.cos(s) < -0.6 ? 'w' : 'U'); }
-      p.rows(x - 4, y - 10, ['.ww', 'w..']); p.rect(x - 5, y + 1, 11, 2, 'e'); p.rect(x - 5, y + 1, 9, 1, 'w'); p.rect(x - 4, y - 14, 1, 3, 'e'); p.rect(x - 5, y - 16, 2, 2, 'r');
+      p.rows(x - 4, y - 10, ['.ww', 'w..']); p.rect(x - 5, y + 1, 11, 2, 'e'); p.rect(x - 5, y + 1, 9, 1, 'w'); p.rect(x - 4, y - 13, 1, 2, 'e'); p.rect(x - 5, y - 15, 2, 2, 'r');
     }
   };
   /* A pose, all from the foot point, y up is negative:
@@ -114,6 +114,7 @@
   };
   const POSE = {
     ride: [{ h: [-1, -4], n: [0, -11], aB: [2, 3, 5, 3], aF: [2, 4, 6, 4], lB: [3, 1, 4, 5, 3], lF: [3, 2, 3, 7, 3] }, { h: [-1, -5], n: [1, -12], aB: [2, 3, 5, 4], aF: [2, 4, 6, 5], lB: [3, 1, 4, 5, 3], lF: [3, 2, 2, 7, 3], hat: -1 }],
+    duck: [{ h: [-5, -4], n: [1, -5], d: [3, 4], aB: [4, 2, 7, 3], aF: [2, 3, 6, 4], lB: [4, 2, 5, 6, 3], lF: [4, 3, 4, 7, 3], face: 'shut', low: 1, hat: 0 }, { h: [-5, -4], n: [1, -5], d: [3, 5], aB: [4, 2, 7, 3], aF: [2, 3, 6, 4], lB: [4, 2, 5, 6, 3], lF: [4, 3, 4, 7, 3], face: 'shut', low: 1, hat: 0 }], // lies flat on the lion, under the ring that hangs
     leap: [{ h: [0, -7], n: [1, -14], aB: [3, -4, 5, -8], aF: [-3, -4, -6, -7], lB: [4, 2, 7, 3, 1], lF: [-3, 3, -6, 4, 2], face: 'o', hat: -2, wind: 2, armsUp: 1 }],
     stand: [{ aB: [3, 3, 4, 6], aF: [-2, 3, -3, 7], lB: [1, 4, 2, 7], lF: [-1, 4, -2, 7] }, { h: [0, -8], n: [0, -15], aB: [3, 3, 4, 6], aF: [-3, 3, -3, 7], lB: [2, 3, 2, 6], lF: [-1, 3, -2, 6] }],
     walk: [
@@ -158,7 +159,8 @@
   const finish = look => p => { const K = WEAR[(look && look.c)] || WEAR.klasik; p.swap(K.m); if (look && look.soot) p.swap(SOOT); p.swap({ W: 'w' }); p.outline('k'); if (look && look.soot) smoke(p, look.puff); };
   // small puffs above something that was too close to the fire
   const smoke = p => { let top = 0; while (top < p.h && !p.d.slice(top * p.w, top * p.w + p.w).some(q => q)) top++; const x = p.d.slice(top * p.w, top * p.w + p.w).findIndex(q => q); p.at(0, 0); p.rows(x, top - 6, ['..ee..', '.ecce.', '..eee.', '......', '.ee...', '.e....']); };
-  const wear = look => WEAR[(look && look.c)] || WEAR.klasik;
+  // look.tip 0 = without the soft tip of the hat. Only for measuring: so test/shapes.js finds it in every pose, also when he turns over
+  const wear = look => { const K = WEAR[(look && look.c)] || WEAR.klasik; return look && look.tip === 0 && K.stump ? { ...K, hat: K.stump } : K; };
   for (const name in POSE) {
     count['zipir.' + name] = POSE[name].length;
     make['zipir.' + name] = (f, look) => {
@@ -279,14 +281,14 @@
     if (q.mouth === 'tongue') p.rows(u + 8, v + 10, ['BBBB', '.rr.', '.rr.', '.pp.']);
     // costumes
     if (K.cap) p.rows(x - 5, y - 15, ['.wwwwwwwww.', 'wwwwwwwwwwC', '.wwwwywwwC.', '..uuuyuuvv.', '..uuuuuuvvv']);
-    if (K.toque) p.rows(x - 5, y - 19, ['..www.www.', '.wwwwwwwwC', 'wwwwwwwwwC', '.wwwwwwwC.', '..wCwCwC..', '..wCwCwC..', '..wwwwCC..']);
+    if (K.toque) p.rows(x - 5, y - 16, ['..www.www.', '.wwwwwwwwC', '.wwwwwwwC.', '..wCwCwC..']); // the lion's hats stay low: he walks under the hanging ring with them
     if (K.brim) p.rows(x - 9, y - 16, ['.....SssssssB......', '.....sssssssS......', '.....sssssssS......', 's....RRRRRRRR....S.', 'ssssssssssssssssSS.', '..SSSSSSSSSSSSSS...']);
-    if (K.egg) { p.rows(x - 5, y - 15, ['...wwwww...', '..wwwwwwwC.', '.wwwwwwwwwC', '.wwwwwwwwCC', 'w.ww.ww.wwC', 'w..w..w..C.']); p.rows(x - 1, y - 21, ['.yyy..', 'yyykoo', 'yyyyo.', 'yyyyy.', '.yyy..', '.o.o..']); }
-    if (K.tall) p.rows(x - 4, y - 19, ['.PPPPPPv.', '.PpPPPPv.', '.PpPPPPv.', '.PpPPPPv.', '.yyyyyyo.', '.PPPPPPv.', 'PPPPPPPPv', '.........'].map(r => r + '')), p.rect(x - 6, y - 13, 13, 1, 'P');
+    if (K.egg) { p.rows(x - 5, y - 15, ['...wwwww...', '..wwwwwwwC.', '.wwwwwwwwwC', '.wwwwwwwwCC', 'w.ww.ww.wwC', 'w..w..w..C.']); p.rows(x - 2, y - 16, ['.yyy..', 'yyykoo', 'yyyyo.', '.yyyy.']); } // the chick looks out of it
+    if (K.tall) p.rows(x - 4, y - 16, ['.PPPPPPv.', '.PpPPPPv.', '.yyyyyyo.', 'PPPPPPPPv']), p.rect(x - 6, y - 13, 13, 1, 'P');
     if (K.bow) { p.rows(x - 1, y + 7, ['uu...uu', 'uuuyuuv', 'uv...uv']); }
     if (K.scarf) { p.rows(x - 8, y + 6, ['r.............', 'rrwrrrwrrrwrr.', '.rrrwrrrwrrR..', '...rrrrrrR....', '.....rRR......']); }
     if (K.bib) { p.rows(x - 2, y + 7, ['wrwrwrw', 'rwrwrwr', 'wrwrwrw', '.wrwrw.', '..rwr..']); }
-    if (K.ball) { for (let i = 0; i < 120; i++) { const s = i / 120 * 6.2832; p.set(x + 1 + Math.cos(s) * 13, y + Math.sin(s) * 12.5, Math.sin(s) + Math.cos(s) < -0.5 ? 'w' : 'U'); } p.rows(x - 8, y - 9, ['...ww', '..w..', '.w...', '.w...']); p.rect(x - 7, y + 11, 15, 2, 'e').rect(x - 7, y + 11, 11, 1, 'w'); }
+    if (K.ball) { for (let i = 0; i < 120; i++) { const s = i / 120 * 6.2832; p.set(x - 0.5 + Math.cos(s) * 12.5, y + Math.sin(s) * 12.5, Math.sin(s) + Math.cos(s) < -0.5 ? 'w' : 'U'); } p.rows(x - 8, y - 9, ['...ww', '..w..', '.w...', '.w...']); p.rect(x - 7, y + 11, 15, 2, 'e').rect(x - 7, y + 11, 11, 1, 'w'); }
   };
   const HIP = [-14, -10], SHO = [9, -10];
   const lion = (p, q, K) => {
@@ -298,8 +300,10 @@
     };
     // tail
     const T = q.tail || [[-5, -2], [-8, -8], [-7, -14]], t0 = [hx - 5, -14 + dy];
-    p.limb([[t0[0], t0[1], 2], [t0[0] + T[0][0], t0[1] + T[0][1], 2], [t0[0] + T[1][0], t0[1] + T[1][1], 2], [t0[0] + T[2][0], t0[1] + T[2][1], 2]], '2', '3');
-    p.disc(t0[0] + T[2][0], t0[1] + T[2][1] - 1, 2.6, 3, '6'); p.set(t0[0] + T[2][0] - 1, t0[1] + T[2][1] - 2, '7');
+    if (!K.still) {
+      p.limb([[t0[0], t0[1], 2], [t0[0] + T[0][0], t0[1] + T[0][1], 2], [t0[0] + T[1][0], t0[1] + T[1][1], 2], [t0[0] + T[2][0], t0[1] + T[2][1], 2]], '2', '3');
+      p.disc(t0[0] + T[2][0], t0[1] + T[2][1] - 1, 2.6, 3, '6'); p.set(t0[0] + T[2][0] - 1, t0[1] + T[2][1] - 2, '7');
+    }
     leg(hx, HIP[1] + dy, q.legs[2], true, true); leg(sx, SHO[1] + dy, q.legs[3], true, false);
     const s = q.sq || 0; // flat and wide
     mass(p, [[hx, -13 + dy + s * 0.5, 8 + s * 0.4, 8 - s * 0.5], [sx, -13 + dy + s * 0.5, 8, 8 - s * 0.5], [-3, -13.5 + dy + s * 0.6, 14 + len, 8.4 - s * 0.6], [-3 + (q.sway || 0), -10 + dy + w, 11.5 + len * 0.8 + s * 0.5, 7.6 - s * 0.7]], ['1', '2', '3', '4', '5']);
@@ -312,17 +316,19 @@
   const step = (ph, hind, R, L) => { ph = ((ph % 1) + 1) % 1; const g = ph < 0.5, k = g ? 1 - ph * 4 : (ph - 0.5) * 4 - 1, lift = g ? 0 : Math.sin((ph - 0.5) * 2 * Math.PI) * L; const fx = k * R; return [fx * 0.4 + (hind ? 2 : -1) * (g ? 0.4 : 1), 4 - lift * 0.4, fx, -lift, 0]; };
   const trot = (i, n, e) => { const a = i / n, up = Math.abs(Math.sin(a * 2 * Math.PI)); return Object.assign({ legs: [step(a, 1, 6, 3), step(a + 0.5, 0, 7, 3), step(a + 0.5, 1, 6, 3), step(a, 0, 7, 3)], dy: -Math.round(up * 1.6), wob: Math.round(1.3 * Math.sin(a * 4 * Math.PI - 0.6)), hy: Math.round(Math.sin(a * 4 * Math.PI - 1.4)), tail: [[-4, -2 + up], [-7 + up, -7], [-6 - Math.round(2 * Math.sin(a * 2 * Math.PI)), -13]] }, e); };
   const LION = {
-    run: [0, 1, 2, 3].map(i => trot(i, 4, {})), awake: [0, 1, 2, 3].map(i => trot(i, 4, { eyes: 'open' })), trot: [0, 1, 2, 3, 4, 5, 6, 7].map(i => trot(i, 8, {})),
-    crouch: [{ legs: [[4, 2, 1, 0], [-2, 2, 1, 0], [4, 2, 1, 0], [-2, 2, 1, 0]], dy: 4, sq: 4, wob: 0, tail: [[-6, 1], [-11, 0], [-14, -4]], eyes: 'open', hx: 1, hy: 2 }],
-    up: [{ legs: [[-3, 6, -7, 3, 1], [4, 0, 7, -7, 1], [-3, 6, -8, 2, 1], [4, -1, 8, -9, 1]], len: 1, dy: 0, wob: 2, tail: [[-4, 2], [-8, 3], [-12, 1]], eyes: 'open', hx: 1, hy: -3 }],
-    leap: [{ legs: [[-6, 2, -12, -4, 1], [5, 1, 11, -6, 1], [-6, 1, -13, -6, 1], [5, 0, 12, -8, 1]], len: 2, wob: 1, tail: [[-5, -1], [-10, -3], [-15, -2]], eyes: 'open', mouth: 'open', hx: 1, hy: -1, wind: 2 }],
-    down: [{ legs: [[-3, 1, -7, -7, 1], [2, 4, 5, 0, 0], [-3, 0, -8, -9, 1], [2, 4, 6, -1, 0]], len: 0, wob: -2, tail: [[-3, -4], [-5, -10], [-3, -16]], eyes: 'wide', hx: 1, hy: 1, wind: 3 }],
-    land: [{ legs: [[2, 3, -3, 0], [-1, 3, 3, 0], [2, 3, -3, 0], [-1, 3, 3, 0]], dy: 4, sq: 5, wob: 1, len: 2, tail: [[-4, -4], [-6, -9], [-3, -14]], eyes: 'shut', hx: 1, hy: 2 }, { legs: [[1, 4, 0, 0], [-1, 4, 1, 0], [1, 4, 0, 0], [-1, 4, 1, 0]], dy: 1, wob: 2, sq: 0, len: 0, tail: [[-4, -1], [-8, -6], [-8, -12]], eyes: 'half', hy: 1 }],
+    run: [0, 1, 2, 3].map(i => trot(i, 4, {})), awake: [0, 1, 2, 3, 4, 5, 6, 7].map(i => trot(i, 8, { eyes: 'open' })), trot: [0, 1, 2, 3, 4, 5, 6, 7].map(i => trot(i, 8, {})),
+    // in the air the body is higher than on foot and everything is tucked up: the belly is the lowest, ring and bowl pass below it
+    crouch: [{ legs: [[4, 3, 0, 0], [3, 0, 5, -7, 1], [4, 3, -1, 0], [3, -1, 6, -9, 1]], dy: 1, sq: 2, wob: 0, tail: [[-6, 1], [-11, 0], [-14, -4]], eyes: 'open', hx: 0, hy: -3 }],
+    up: [{ legs: [[-1, 5, -5, 1, 1], [4, -2, 7, -10, 1], [-1, 5, -7, 0, 1], [4, -3, 8, -12, 1]], len: 1, dy: -2, wob: 0, tail: [[-4, 2], [-8, 3], [-12, 1]], eyes: 'open', hx: 1, hy: -3 }],
+    leap: [{ legs: [[-3, 2, -7, -6, 1], [5, -2, 12, -10, 1], [-6, 1, -11, -8, 1], [5, -3, 13, -12, 1]], len: 1, dy: -2, wob: -1, tail: [[-5, -1], [-10, -3], [-15, -2]], eyes: 'open', mouth: 'open', hx: 2, hy: -1, wind: 2 }], // the hind paws stay close to the body, else a ring touches them long after he is through
+    down: [{ legs: [[-3, 0, -6, -9, 1], [2, 5, 5, 0, 0], [-3, -1, -7, -11, 1], [2, 5, 6, -1, 0]], len: 0, dy: -2, wob: -2, tail: [[-3, -4], [-5, -10], [-3, -16]], eyes: 'wide', hx: 1, hy: 1, wind: 3 }],
+    land: [{ legs: [[2, 3, -2, 0], [-1, 3, 3, 0], [2, 3, -2, 0], [-1, 3, 3, 0]], dy: 3, sq: 4, wob: 1, len: 0, tail: [[-4, -4], [-6, -9], [-3, -14]], eyes: 'shut', hx: 0, hy: -3 }, // the head stays up, otherwise the landing itself would hit what comes next
+      { legs: [[1, 4, 0, 0], [-1, 4, 1, 0], [1, 4, 0, 0], [-1, 4, 1, 0]], dy: 1, wob: 2, sq: 0, len: 0, tail: [[-4, -1], [-8, -6], [-8, -12]], eyes: 'half', hy: 1 }],
     stand: [{ legs: [[1, 4, 0, 0], [-1, 4, 0, 0], [1, 4, 0, 0], [-1, 4, 0, 0]], tail: [[-4, -1], [-6, 4], [-3, 9]] }, { legs: [[1, 4, 0, 0], [-1, 4, 0, 0], [1, 4, 0, 0], [-1, 4, 0, 0]], dy: 0, wob: 1, hy: 1, eyes: 'shut', tail: [[-4, 0], [-8, 4], [-9, 8]] }],
     yawn: [{ legs: [[1, 4, 0, 0], [-1, 4, 0, 0], [1, 4, 0, 0], [-1, 4, 0, 0]], tail: [[-4, -1], [-6, 4], [-3, 9]], eyes: 'shut', mouth: 'open', hy: -1 }, { legs: [[1, 4, 0, 0], [-1, 4, 0, 0], [1, 4, 0, 0], [-1, 4, 0, 0]], tail: [[-5, -1], [-8, -4], [-9, -9]], eyes: 'shut', mouth: 'yawn', hy: -3, hx: -1 }],
     shock: [{ legs: [[3, 3, 4, 0], [3, 3, 6, 0], [3, 3, 4, 0], [3, 3, 6, 0]], dy: 1, sq: 1, len: 0, wob: -1, tail: [[-3, -5], [-3, -11], [-3, -17]], eyes: 'wide', mouth: 'yawn', hx: -2, hy: -1, wind: 4 }, { legs: [[3, 3, 5, 0], [3, 3, 7, 0], [3, 3, 5, 0], [3, 3, 7, 0]], dy: 2, sq: 2, wob: 1, tail: [[-4, -5], [-5, -11], [-4, -17]], eyes: 'wide', mouth: 'yawn', hx: -2, hy: 0, wind: 4 }]
   };
-  const robe = look => ROBE[(look && look.c)] || ROBE.klasik;
+  const robe = look => { const K = ROBE[(look && look.c)] || ROBE.klasik; return look && look.tail === 0 ? { ...K, still: 1 } : K; }; // look.tail 0 = without the tail, for measuring
   const lionDone = look => p => { const K = robe(look); p.swap(look && look.soot ? BURNT : K.m || FUR.m); if (look && look.soot) p.swap({ p: 'e', a: 'b', u: 'v', y: 'e' }); p.swap({ W: 'w' }); p.outline('k'); if (look && look.soot) smoke(p); };
   for (const name in LION) {
     count['minnos.' + name] = LION[name].length;
@@ -348,24 +354,24 @@
   const COAT = { 1: 'a', 2: 's', 3: 'S', 4: 's', 5: 'S', 6: 'b' };
   const HEAD_H = ['.....33.........', '....132.........', '...1222.........', '..122222........', '.1222222w.......', '.12222222.......', '.122222222......', '..322222222.....', '..3332222222....', '...333.22222CC..', '.......3222CCCC.', '........322CCBC.', '.........33CCCC.', '...........CCC..'];
   const horse = (p, q) => {
-    const dy = q.dy || 0, hx = -13, sx = 10, by = -19 + dy, n = q.n || [0, 0];
+    const dy = q.dy || 0, hx = -13, sx = 10, by = -19 + dy, n = q.n || [0, 0], R = q.r || 0, F = q.f || 0, at = x => Math.round(R + (F - R) * (x - hx) / (sx - hx)); // in the jump the back leans: R = how much lower the croup is, F the chest
     const leg = (x, l, far) => {
-      const a = far ? '3' : '2', b = far ? '6' : '3', X0 = x + (far ? 3 : 0), kx = X0 + l[0], ky = by + 3 + l[1], fx = X0 + l[2], fy = l[3];
-      p.limb([[X0, by + 1, 7], [kx, ky, 4], [fx, fy - 4, 3]], a, b);
+      const a = far ? '3' : '2', b = far ? '6' : '3', X0 = x + (far ? 3 : 0), kx = X0 + l[0], ky = by + 3 + l[1] + at(x), fx = X0 + l[2], fy = l[3];
+      p.limb([[X0, by + 1 + at(x), 7], [kx, ky, 4], [fx, fy - 4, 3]], a, b);
       const d = Math.sign(fx - kx) || 1; p.rect(Math.round(fx) - 1, fy - 5, 3, 3, far ? 'C' : 'c'); p.rect(Math.round(fx) - 1, fy - 2, 3, 2, 'B'); p.set(Math.round(fx) + (d > 0 ? 2 : 1), fy - 1, 'B');
     };
     // tail
     const T = q.tail || [[-5, 1], [-10, 5], [-12, 10]];
-    p.limb([[hx - 7, by - 4, 3], [hx - 7 + T[0][0], by - 4 + T[0][1], 4], [hx - 7 + T[1][0], by - 4 + T[1][1], 4], [hx - 7 + T[2][0], by - 4 + T[2][1], 2]], 'c', 'C');
+    if (!q.still) p.limb([[hx - 7, by - 4 + R, 3], [hx - 7 + T[0][0], by - 4 + R + T[0][1], 4], [hx - 7 + T[1][0], by - 4 + R + T[1][1], 4], [hx - 7 + T[2][0], by - 4 + R + T[2][1], 2]], 'c', 'C');
     leg(hx, q.l[1], true); leg(sx, q.l[3], true);
     // neck goes under the body, head over it
     const hX = 15 + n[0], hY = -40 + dy + n[1];
-    p.poly([[4, by - 5], [15, by + 3], [hX + 9, hY + 10], [hX + 1, hY + 3]], '2'); p.line(13, by + 2, hX + 8, hY + 10, '3', 2);
-    mass(p, [[hx, by, 8, 7.6], [sx, by, 7.6, 7.4], [-2, by + 0.5, 14, 6.6]], ['1', '2', '3', '3', '5']);
-    p.line(-8, by + 7, 5, by + 7, '6');
+    p.poly([[4, by - 5 + at(4)], [15, by + 3 + F], [hX + 9, hY + 10], [hX + 1, hY + 3]], '2'); p.line(13, by + 2 + F, hX + 8, hY + 10, '3', 2);
+    mass(p, [[hx, by + R, 8, 7.6], [sx, by + F, 7.6, 7.4], [-2, by + 0.5 + (R + F) / 2, 14, 6.6]], ['1', '2', '3', '3', '5']);
+    p.line(-8, by + 7 + at(-8), 5, by + 7 + at(5), '6');
     leg(hx, q.l[0], false); leg(sx, q.l[2], false);
     // blanket with fringes
-    p.poly([[-9, by - 7], [3, by - 7], [4, by + 1], [-10, by + 1]], 'r'); p.line(-10, by + 1, 3, by + 1, 'y'); for (let i = 0; i < 7; i++) p.set(-10 + i * 2, by + 2, 'y'); p.line(-9, by - 7, 2, by - 7, 'p'); p.rows(-5, by - 4, ['.y.', 'yYy', '.y.']);
+    const bl = at(-9), bf = at(3), bm = at(-3); p.poly([[-9, by - 7 + bl], [3, by - 7 + bf], [4, by + 1 + bf], [-10, by + 1 + bl]], 'r'); p.line(-10, by + 1 + bl, 3, by + 1 + bf, 'y'); for (let i = 0; i < 7; i++) p.set(-10 + i * 2, by + 2 + at(-10 + i * 2), 'y'); p.line(-9, by - 7 + bl, 2, by - 7 + bf, 'p'); p.rows(-5, by - 4 + bm, ['.y.', 'yYy', '.y.']);
     if (!q.back) {
       p.rows(hX, hY, HEAD_H);
       p.line(hX + 9, hY + 8, hX + 7, hY + 11, 'r'); p.line(hX + 2, hY + 8, hX + 8, hY + 8, 'r');
@@ -380,62 +386,75 @@
     p.limb([[hX + 4, hY, 1], [hX + 3, hY - 4, 2], [hX + 1 - w, hY - 8, 3]], 'r', 'R'); p.set(hX + 1 - w, hY - 9, 'y');
     if (q.whee) p.rows(hX + 8, hY + 10, ['....', '.RR.', '.RR.']);
   };
+  // hooves stay between 23 behind the rider and 28 ahead of him: that is what the rules count, and a leg stretched further hits what one thinks one has passed
   const GALLOP = [
-    { l: [[4, 5, 9, -6], [6, 5, 12, -5], [5, 6, -1, -7], [7, 4, 1, -9]], dy: -3, n: [0, 0], tail: [[-5, 0], [-9, 2], [-11, 7]], wind: 1 },
-    { l: [[4, 7, 9, -2], [2, 8, 5, 0], [8, 3, 7, -8], [9, 2, 12, -10]], dy: -1, n: [-1, 0], tail: [[-4, 2], [-8, 6], [-10, 11]], wind: 0 },
-    { l: [[0, 9, 2, 0], [-1, 9, -2, 0], [9, 3, 15, -8], [9, 4, 16, -5]], dy: 0, n: [0, 1], tail: [[-5, 2], [-8, 7], [-11, 11]], wind: 1 },
-    { l: [[-6, 6, -12, -3], [-5, 7, -9, 0], [8, 6, 14, -1], [8, 5, 17, -5]], dy: 0, n: [2, 2], tail: [[-5, -1], [-9, 1], [-12, 0]], wind: 2 },
-    { l: [[-7, 4, -13, -9], [-6, 5, -12, -6], [2, 9, 3, 0], [5, 8, 8, 0]], dy: 1, n: [2, 3], tail: [[-5, -3], [-9, -3], [-12, 1]], wind: 2 },
-    { l: [[-3, 5, -7, -9], [-1, 5, -4, -8], [-3, 8, -7, -2], [0, 9, -3, 0]], dy: 0, n: [1, 1], tail: [[-5, -2], [-9, -1], [-12, 4]], wind: 2 }];
+    { l: [[4, 5, 9, -6], [6, 5, 12, -5], [5, 6, 0, -7], [7, 4, 1, -9]], dy: -3, n: [0, 0], tail: [[-5, 0], [-9, 2], [-11, 7]], wind: 1 },
+    { l: [[4, 7, 9, -2], [2, 8, 5, 0], [8, 3, 8, -8], [8, 2, 10, -10]], dy: -1, n: [-1, 0], tail: [[-4, 2], [-8, 6], [-10, 11]], wind: 0 },
+    { l: [[0, 9, 2, 0], [-1, 9, -2, 0], [9, 3, 14, -8], [8, 3, 12, -6]], dy: 0, n: [0, 1], tail: [[-5, 2], [-8, 7], [-11, 11]], wind: 1 },
+    { l: [[-5, 6, -7, -3], [-5, 7, -8, 0], [8, 6, 13, -1], [7, 5, 12, -5]], dy: 0, n: [1, 2], tail: [[-5, -1], [-9, 1], [-12, 0]], wind: 2 },
+    { l: [[-5, 4, -7, -9], [-5, 5, -9, -6], [2, 9, 3, 0], [5, 8, 8, 0]], dy: 1, n: [2, 3], tail: [[-5, -3], [-9, -3], [-12, 1]], wind: 2 },
+    { l: [[-3, 5, -6, -9], [-1, 5, -4, -8], [-3, 8, -7, -2], [0, 9, -3, 0]], dy: 0, n: [1, 1], tail: [[-5, -2], [-9, -1], [-12, 4]], wind: 2 }];
   const STOOD = [[0, 8, 0, 0], [0, 8, 0, 0], [0, 8, 0, 0], [0, 8, 1, 0]];
   const HORSE = {
     run: GALLOP,
-    jump: [{ l: [[-4, 8, -7, -2], [-3, 8, -5, 0], [8, 1, 5, -14], [9, 0, 8, -15]], dy: -1, n: [-2, -3], tail: [[-4, 3], [-7, 8], [-9, 13]], wind: 0 }, { l: [[-7, 4, -14, -8], [-6, 4, -12, -10], [9, 3, 15, -11], [9, 2, 17, -12]], dy: -2, n: [2, 1], tail: [[-5, -2], [-9, -1], [-12, 2]], wind: 2 }, { l: [[-5, 2, -10, -13], [-4, 2, -8, -14], [6, 7, 9, -3], [7, 7, 12, -5]], dy: 0, n: [3, 3], tail: [[-4, -5], [-8, -9], [-12, -11]], wind: 3 }],
+    // the leap: push off, rise, over it with all legs tucked up, reach down, front hooves first
+    jump: [{ l: [[-1, 6, -4, 0], [1, 6, -2, 0], [8, 1, 6, -16], [8, 0, 8, -17]], dy: -1, r: 3, f: -3, n: [-3, -6], tail: [[-5, 2], [-8, 6], [-11, 8]], wind: 0 },
+      { l: [[-4, 4, -7, -7], [-3, 4, -8, -9], [9, 0, 6, -16], [9, -1, 8, -17]], dy: -1, r: 2, f: -2, n: [-1, -4], tail: [[-5, 0], [-9, 1], [-12, 4]], wind: 1 },
+      { l: [[3, 3, -3, -14], [4, 3, -2, -15], [9, 1, 5, -14], [9, 0, 7, -15]], dy: -1, r: 0, f: 0, n: [1, 0], tail: [[-5, -2], [-9, -1], [-12, 2]], wind: 2 },
+      { l: [[0, 2, -6, -15], [1, 2, -5, -16], [9, 3, 13, -10], [8, 3, 12, -12]], dy: -1, r: -2, f: 2, n: [2, 3], tail: [[-4, -4], [-8, -7], [-12, -7]], wind: 3 },
+      { l: [[-2, 1, -7, -16], [-1, 1, -7, -17], [6, 7, 9, -2], [7, 6, 10, -5]], dy: 0, r: -3, f: 2, n: [2, 4], tail: [[-4, -5], [-8, -9], [-12, -11]], wind: 3 }],
+    // first strides after a leap: the hind legs come over it and swing under the belly
+    land: [{ l: [[0, 1, -6, -15], [1, 1, -5, -16], [2, 8, 3, 0], [4, 8, 7, 0]], dy: 1, r: -2, f: 1, n: [2, 4], tail: [[-4, -4], [-8, -7], [-12, -7]], wind: 3 },
+      { l: [[4, 2, 0, -13], [5, 2, 2, -14], [-3, 8, -7, -2], [0, 9, -3, 0]], dy: 0, r: -1, f: 1, n: [1, 2], tail: [[-5, -3], [-9, -3], [-12, 1]], wind: 2 }],
     stand: [{ l: STOOD, dy: 0, n: [0, 0], tail: [[-3, 4], [-4, 9], [-3, 15]] }, { l: STOOD, dy: 0, n: [0, 1], tail: [[-4, 4], [-6, 9], [-7, 14]] }],
     brake: [{ l: [[6, 7, 12, 0], [7, 7, 15, 0], [6, 7, 12, 0], [7, 7, 15, 0]], dy: 2, n: [-4, -2], tail: [[-4, -4], [-5, -9], [-2, -13]], wind: -1, whee: 1 }],
     look: [{ l: STOOD, dy: 0, n: [0, 0], back: 1, tail: [[-3, 4], [-4, 9], [-3, 15]] }, { l: STOOD, dy: 0, n: [0, 1], back: 1, tail: [[-4, 3], [-7, 7], [-9, 12]] }]
   };
   for (const name in HORSE) {
     count['karamel.' + name] = HORSE[name].length;
-    make['karamel.' + name] = f => pic(84, 66, 40, 60, p => horse(p, HORSE[name][wrap(f, HORSE[name].length)]), p => { p.swap(COAT); p.swap({ W: 'w' }); p.outline('k'); });
+    make['karamel.' + name] = (f, look) => pic(84, 66, 40, 60, p => { const q = HORSE[name][wrap(f, HORSE[name].length)]; horse(p, look && look.tail === 0 ? { ...q, still: 1 } : q); }, p => { p.swap(COAT); p.swap({ W: 'w' }); p.outline('k'); });
   }
 
   /* ---- cats ---------------------------------------------------------------------
      The cats of the neighbourhood take the rope because it is shorter. They walk to the
-     left. 1 2 3 fur in the light, fur, shade; 4 stripes or patches; 5 6 the two eyes. */
-  const CAT = ['.1.....2.', '.1p...p2.', '.1124222.', '112242423', '151226223', '151226223', '11wppw223', '.1wwww23.', '..22223..'];
+     left. 1 2 3 fur in the light, fur, shade; 4 stripes or patches; 5 6 the two eyes.
+     Small and low, because whoever touches them falls. The tail is behind the body and touches nobody:
+     look.tail 0..3 waves it, 4 = pulled in when somebody flies over. look.oh = somebody has run into it. */
+  const CAT = ['.1.....2.', '.1p...p2.', '.1124222.', '151226223', '151226223', '11wppw223', '.1wwww23.', '..22223..'];
   const COATS = { sarman: { 1: 'y', 2: 'a', 3: 's', 4: 'S', 5: 'k', 6: 'k' }, beyaz: { 1: 'w', 2: 'w', 3: 'C', 4: 'c', 5: 'u', 6: 'o' }, gri: { 1: 'c', 2: 'e', 3: 'v', 4: 'v', 5: 'k', 6: 'k' }, alaca: { 1: 'w', 2: 'c', 3: 'C', 4: 'o', 5: 'k', 6: 'k' } };
-  const catHead = (p, x, y, q) => { const r = CAT.slice(); if (q.face === 'shut') { r[4] = '111222223'; r[5] = '1kk2kk223'; } if (q.face === 'o') r[7] = '.1wRRw23.'; p.rows(x - 5, y - 8, r); if (q.cap) p.rows(x - 5, y - 12, ['....r....', '..yyyyo..', '.yyyyyoo.', '.yyyyyyo.', '..oooooo.']); }; // x, y: chin
+  const catHead = (p, x, y, q, look) => { const r = CAT.slice(), oh = look && look.oh; if (q.face === 'shut' && !oh) { r[3] = '111222223'; r[4] = '1kk2kk223'; } if (q.face === 'o' || oh) r[6] = '.1wRRw23.'; p.rows(x - 5, y - 7, r); if (q.cap) p.rows(x - 5, y - 10, ['....r....', '..yyyyo..', '.yyyyyoo.', '.yyyyyyo.', '..oooooo.']); }; // x, y: chin
   const furred = look => p => { p.swap(COATS[look && look.fur] || COATS.sarman); p.outline('k'); };
-  const cat = (q, look) => pic(34, 38, 17, 34, p => {
-    const y = -5 + (q.dy || 0), T = q.tail || 0;
-    p.limb([[5, y - 2, 2], [8, y - 5, 2], [8 + T, y - 10, 2], [6 + T * 2, y - 12, 1]], '2', '3');
+  const TAIL = [[[3, -2], [4, -6], [3, -9]], [[3, -2], [3, -6], [5, -9]], [[3, -2], [3, -5], [6, -8]], [[3, -1], [5, -5], [5, -9]], [[3, 1], [4, 4], [7, 5]]]; // from the root
+  const catTail = (p, x, y, look) => { const T = TAIL[(look && look.tail) || 0]; p.limb([[x, y, 2]].concat(T.map((q, i) => [x + q[0], y + q[1], i === 2 ? 1 : 2])), '2', '3'); };
+  const cat = (q, look) => pic(36, 38, 17, 34, p => {
+    const y = -4 + (q.dy || 0);
+    catTail(p, 5, y - 2, look);
     for (const [x, d, up, far] of q.l) p.limb([[x, y + 1, 2], [x + d, -1 - up, 2]], far ? '3' : '2', '3');
-    p.blob(1.5, y - 1, 5.4, 3.4, ['1', '2', '3']); p.rect(1, y - 4, 1, 3, '4').rect(3, y - 4, 1, 3, '4').rect(5, y - 3, 1, 2, '4'); p.rect(-2, y + 1, 5, 1, 'w');
-    catHead(p, -2, y - 1 + (q.nod || 0), { face: q.face, cap: look && look.cap }); p.rect(-4, y, 5, 1, 'r'); p.set(-3, y + 1, 'y');
+    p.blob(1, y - 1, 4.8, 3, ['1', '2', '3']); p.rect(2, y - 3, 1, 3, '4').rect(4, y - 3, 1, 2, '4'); p.rect(-2, y + 1, 5, 1, 'w');
+    catHead(p, -1, y + (q.nod || 0), { face: q.face, cap: look && look.cap }, look); p.rect(-3, y + 1, 5, 1, 'r'); p.set(-2, y + 2, 'y');
   }, furred(look));
-  const satCat = (q, look) => pic(34, 38, 17, 34, p => { // on the back of another one
-    p.limb([[4, -2, 2], [8, -2, 2], [9, -5 - (q.tail || 0), 2]], '2', '3'); p.blob(1, -4, 4.6, 4.8, ['1', '2', '3']); p.rect(3, -7, 2, 1, '4').rect(4, -5, 2, 1, '4'); p.rect(-3, -3, 2, 4, '1').rect(0, -3, 2, 4, '2');
-    catHead(p, -1, -6 + (q.nod || 0), q); p.rect(-3, -5 + (q.nod || 0), 5, 1, 'r'); p.set(-2, -4 + (q.nod || 0), 'y');
+  const satCat = (q, look) => pic(36, 38, 17, 34, p => { // on the back of another one
+    p.limb([[4, -2, 2], [8, -2, 2], [10, -5 - (q.tail || 0), 2]], '2', '3'); p.blob(0.7, -4, 4.6, 5.4, ['1', '2', '3']); p.rect(2, -8, 2, 1, '4').rect(3, -6, 2, 1, '4').rect(3, -4, 2, 1, '4'); p.rect(-3, -4, 2, 5, '1').rect(0, -4, 2, 5, '2');
+    catHead(p, -1, -7 + (q.nod || 0), q, look); p.rect(-3, -6 + (q.nod || 0), 5, 1, 'r'); p.set(-2, -5 + (q.nod || 0), 'y');
   }, furred(look));
   // legs: where they start, how far forward, how high, on the far side
   const CATS = {
-    kedi: [{ l: [[-2, 2, 0, 1], [5, -2, 0, 1], [-2, -3, 0], [5, 2, 0]], tail: 1 }, { l: [[-2, 0, 0, 1], [5, 0, 0, 1], [-1, -1, 2], [5, 1, 2]], dy: -1, tail: 0 }, { l: [[-2, -3, 0, 1], [5, 2, 0, 1], [-2, 2, 0], [5, -2, 0]], tail: -1, nod: 1 }, { l: [[-1, -1, 2, 1], [5, 1, 2, 1], [-2, 0, 0], [5, 0, 0]], dy: -1, tail: 0 }],
-    'kedi.jump': [{ l: [[-3, -4, 3, 1], [5, 4, 2, 1], [-3, -3, 1], [5, 5, 0]], dy: -2, tail: 1, face: 'o' }]
+    kedi: [{ l: [[-2, 1, 0, 1], [4, -1, 0, 1], [-2, -2, 0], [4, 1, 0]] }, { l: [[-2, 0, 0, 1], [4, 0, 0, 1], [-1, -1, 1], [4, 1, 1]] }, { l: [[-2, -2, 0, 1], [4, 1, 0, 1], [-2, 1, 0], [4, -1, 0]], nod: 1 }, { l: [[-1, -1, 1, 1], [4, 1, 1, 1], [-2, 0, 0], [4, 0, 0]] }],
+    'kedi.jump': [{ l: [[-3, -3, 2, 1], [4, 3, 1, 1], [-3, -2, 0], [4, 3, -1]], dy: -1, face: 'o' }]
   };
   for (const name in CATS) { count[name] = CATS[name].length; make[name] = (f, look) => cat(CATS[name][wrap(f, CATS[name].length)], look); }
   const SAT = [{ tail: 0, face: 'shut' }, { tail: 2, face: 'shut', nod: 1 }]; count['kedi.sit'] = 2; make['kedi.sit'] = (f, look) => satCat(SAT[wrap(f, 2)], look);
   count['kedi.teker'] = 4;
-  make['kedi.teker'] = (f, look) => pic(38, 42, 19, 38, p => {
+  make['kedi.teker'] = (f, look) => pic(40, 40, 19, 37, p => {
     const k = wrap(f, 4), a = -k / 4 * Math.PI * 2;
-    const wheel = (x, y, r) => { for (let i = 0; i < 40; i++) { const s = i / 40 * 6.2832; p.set(x + Math.cos(s) * r, y + Math.sin(s) * r, 'w'); } p.line(x - Math.cos(a) * (r - 1), y - Math.sin(a) * (r - 1), x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), 'e'); p.set(x, y, 'y'); };
-    const px = Math.cos(a) * 2, py = -5 + Math.sin(a) * 2;
-    p.limb([[4, -8, 2], [1 - Math.cos(a) * 2, -6 - Math.sin(a), 2], [-Math.cos(a) * 2, -5 - Math.sin(a) * 2, 2]], '3', '3');
-    p.line(-8, -4, -6, -12, 'r', 1); p.line(-7, -9, 1, -5, 'r', 1); p.line(1, -5, 5, -10, 'r', 1); p.line(8, -4, 1, -5, 'r', 1); p.line(8, -4, 5, -10, 'r', 1); p.line(-8, -13, -5, -13, 'e', 1); p.rect(3, -11, 5, 2, 'B');
-    wheel(-8, -4.5, 4); wheel(8, -4.5, 4);
-    p.limb([[7, -12, 2], [11, -14, 2], [12, -19 + (k % 2), 2]], '2', '3'); p.blob(4, -14, 4, 4.6, ['1', '2', '3']); p.rect(6, -17, 1, 4, '4').rect(4, -18, 1, 3, '4');
-    p.limb([[4, -10, 3], [2, -8, 2], [px, py, 2]], '2', '3'); p.limb([[3, -16, 2], [-2, -14, 2], [-6, -13, 2]], '2', '3');
-    catHead(p, 1, -17 + (k % 2), { face: 'o' }); p.rect(-1, -16 + (k % 2), 5, 1, 'g'); p.rows(5, -18, ['gg..', 'gmmg', '..gg']); // scarf in the wind
+    const wheel = x => { p.rows(x - 3, -6, ['..www..', '.w...w.', 'w.....w', 'w.....w', 'w.....w', '.w...w.', '..www..']); p.line(x - Math.cos(a) * 2, -3 - Math.sin(a) * 2, x + Math.cos(a) * 2, -3 + Math.sin(a) * 2, 'e'); p.set(x, -3, 'y'); };
+    const px = Math.cos(a) * 1.8, py = -4 + Math.sin(a) * 1.8;
+    p.limb([[4, -8, 2], [1 - Math.cos(a) * 1.8, -5 - Math.sin(a), 2], [-Math.cos(a) * 1.8, -4 - Math.sin(a) * 1.8, 2]], '3', '3');
+    p.line(-7, -3, -5, -11, 'r', 1); p.line(-6, -8, 1, -4, 'r', 1); p.line(1, -4, 4, -9, 'r', 1); p.line(7, -3, 1, -4, 'r', 1); p.line(7, -3, 4, -9, 'r', 1); p.line(-7, -12, -4, -12, 'e', 1); p.rect(2, -10, 5, 2, 'B');
+    wheel(-7); wheel(7);
+    p.limb([[6, -11, 2], [10, -13, 2], [12, -17 + (k % 2), 2]], '2', '3'); p.blob(3.4, -13, 3.8, 4.2, ['1', '2', '3']); p.rect(5, -15, 1, 3, '4').rect(3, -16, 1, 2, '4');
+    p.limb([[4, -9, 3], [2, -7, 2], [px, py, 2]], '2', '3'); p.limb([[2, -14, 2], [-2, -13, 2], [-5, -12, 2]], '2', '3');
+    catHead(p, 0, -14 + (k % 2), { face: 'o' }); p.rect(-2, -13 + (k % 2), 5, 1, 'g'); p.rows(4, -15, ['gg..', 'gmmg', '..gg']); // scarf in the wind
   }, furred(look));
 
   /* ---- people ---------------------------------------------------------------------- */
@@ -471,7 +490,8 @@ p.rows(-8, -19, ['B...............B', 'BB..BBBB.BBBB..BB', '.BBBBBBB.BBBBBBB.', 
     }
   };
   /* Burning hoop, seen a little from the side. The left half is behind the lion, the right
-     half in front of him, so he really goes through it. The inside stays free of flames. */
+     half in front of him, so he really goes through it. The inside stays free of flames.
+     look.base: the ring stands close to the ground, its lowest part is bare iron: there one goes over it. */
   count.cember = 4;
   make.cember = (f, look) => {
     const ry = look.ry || 30, rx = look.rx || Math.max(5, Math.round(ry * 0.25)), front = !!look.front, w = rx * 2 + 26, h = ry * 2 + 34, hot = look.lit ? 2 : front ? 1 : 0;
@@ -480,7 +500,8 @@ p.rows(-8, -19, ['B...............B', 'BB..BBBB.BBBB..BB', '.BBBBBBB.BBBBBBB.', 
       for (let i = 0; i <= n; i++) { // from the bottom to the top so that upper flames lie behind
         const a = Math.PI / 2 - i / n * Math.PI, c = Math.cos(a) * side, s = Math.sin(a), top = (1 - s) / 2;
         const v = Math.sin(i * 2.4 + f * Math.PI / 2 + (front ? 0 : 1)) * 0.5 + Math.sin(i * 1.3 - f * Math.PI / 2) * 0.5;
-        tongue(p, c * (rx + 1.4), s * (ry + 0.5), 5 + top * 5 + v * 2.6, 4 + top, side * 1.3 * Math.abs(c) + v * 0.8, hot);
+        if (look.base && s > 0) { const u = Math.abs(c) * (rx + 1.4); if (u < 6.5) continue; if (s > 0.6) { tongue(p, side * (u + 1.5), s * (ry + 1), 3 + top * 5 + v * 1.4, 3, side * 1.6 + v * 0.5, hot); continue; } } // outward and small, never into the opening
+        tongue(p, c * (rx + 1.4), s * (ry + 0.5), 5 + top * 5 + v * (s > 0.7 ? 0.3 : 2.6), /* at the bottom quieter: there one flies closest */ 4 + top, side * 1.3 * Math.abs(c) + v * 0.8, hot);
       }
       for (let i = 0; i < ry * 6; i++) { // the hoop itself, striped
         const a = Math.PI / 2 - i / (ry * 6) * Math.PI, c = Math.cos(a) * side, s = Math.sin(a), band = Math.floor(i / (ry * 6) * n * 0.75) % 2;
@@ -490,16 +511,18 @@ p.rows(-8, -19, ['B...............B', 'BB..BBBB.BBBB..BB', '.BBBBBBB.BBBBBBB.', 
   };
   // the cart a ring rolls on
   count.araba = 4;
-  make.araba = (f, look) => { const h = Math.max(9, look.h || 20); return pic(28, h + 10, 14, h + 6, p => {
-    p.rect(-1, -h - 1, 3, h - 6, 'e'); p.rect(-1, -h - 1, 1, h - 6, 'w'); if (h > 16) { p.limb([[-1, -h + 4, 1], [-7, -9, 1]], 'e', 'e'); p.limb([[1, -h + 4, 1], [7, -9, 1]], 'v', 'v'); }
-    p.rect(-10, -9, 21, 4, 'r'); p.rect(-10, -9, 21, 1, 'y'); p.rect(-10, -6, 21, 1, 'R'); for (let i = 0; i < 4; i++) p.set(-7 + i * 5, -8, 'Y');
-    for (const x of [-6, 7]) { p.blob(x, -3, 3.6, 3.6, ['c', 'C', 'S']); const a = f * Math.PI / 4; p.line(x - Math.cos(a) * 2.4 - 0.5, -3 - Math.sin(a) * 2.4, x + Math.cos(a) * 2.4 - 0.5, -3 + Math.sin(a) * 2.4, 'b'); p.set(x, -3, 'y'); }
+  make.araba = (f, look) => { const h = Math.max(8, look.h || 9); return pic(24, h + 6, 12, h + 3, p => { // as low and narrow as it can be: one goes over it
+    if (h > 12) { p.rect(-1, -h, 3, h - 5, 'e'); p.rect(-1, -h, 1, h - 5, 'w'); p.limb([[-1, -h + 7, 1], [-4, -5, 1]], 'e', 'e'); p.limb([[1, -h + 7, 1], [4, -5, 1]], 'v', 'v'); } else { p.rect(-2, -h, 5, h - 5, 'e'); p.rect(-2, -h, 2, h - 5, 'w'); }
+    p.rect(-5, -5, 11, 2, 'r'); p.rect(-5, -5, 11, 1, 'y');
+    for (const x of [-3, 4]) { p.blob(x, -1.5, 1.9, 2.2, ['c', 'C', 'S']); const a = f * Math.PI / 4; p.line(x - Math.cos(a) * 1.5 - 0.5, -1.5 - Math.sin(a) * 1.5, x + Math.cos(a) * 1.5 - 0.5, -1.5 + Math.sin(a) * 1.5, 'b'); }
   }, p => p.outline('k')); };
   // fire bowl
   count.mangal = 4;
-  make.mangal = f => pic(30, 44, 15, 40, p => {
-    const v = i => Math.sin(i * 2.1 + f * Math.PI / 2); tongue(p, -5, -10, 7 + v(0) * 2, 5, -0.6, 1); tongue(p, 5, -10, 7 + v(2) * 2, 5, 0.6, 1); tongue(p, 0, -10, 15 + v(1) * 2, 8, v(3) * 0.8, 1); tongue(p, 0, -10, 8 + v(1), 5, v(3) * 0.8, 2);
-    p.poly([[-9, -12], [10, -12], [7, -6], [3, -4], [-2, -4], [-6, -6]], 'e'); p.rect(-9, -12, 19, 2, 'C'); p.rect(-9, -12, 12, 1, 'w'); p.poly([[4, -10], [9, -10], [6, -6], [3, -4], [1, -4]], 'v'); p.rect(-1, -4, 3, 2, 'e'); p.rect(-5, -2, 11, 2, 'e'); p.rect(-5, -2, 7, 1, 'C'); p.rect(-6, -9, 2, 1, 'w'); p.rows(-2, -9, ['r.r.r'].map(r => r));
+  const FIRE = [3, 4, 5, 4, 6, 7, 7, 5, 4, 5, 3]; // how high it burns in each column. The edge never moves, only the heat in it: what burns is what one sees
+  make.mangal = f => pic(20, 26, 10, 22, p => { // narrow and low
+    const t = f * Math.PI / 2; FIRE.forEach((h, i) => { for (let j = 0; j < h; j++) { const q = (h - j) + Math.sin(i * 1.9 + j * 0.9 + t) * 0.9 - Math.abs(i - 5) * 0.35; p.set(i - 5, -7 - j, q < 1.3 ? 'r' : q < 2.7 ? 'o' : q < 4.4 ? 'y' : q < 6 ? 'Y' : 'w'); } });
+    p.poly([[-5, -6], [6, -6], [4, -3], [2, -2], [-1, -2], [-3, -3]], 'e'); p.rect(-5, -6, 11, 1, 'C'); p.rect(-5, -6, 6, 1, 'w'); p.poly([[3, -5], [5, -5], [4, -3], [2, -2]], 'v'); p.rect(-3, -4, 6, 1, 'r'); for (let i = 0; i < 6; i++) if ((i + f) % 3 === 0) p.set(i - 3, -4, 'y'); // it glows through the holes
+    p.rect(-3, -2, 7, 2, 'e'); p.rect(-3, -2, 4, 1, 'C');
   }, p => p.outline('k'));
   const HUE = { r: ['p', 'r', 'R'], u: ['U', 'u', 'v'], y: ['Y', 'y', 'o'], P: ['p', 'P', 'v'], g: ['m', 'g', 't'], l: ['Y', 'l', 'g'], o: ['y', 'o', 'r'] };
   make.balon = (f, look) => pic(16, 32, 8, 29, p => { const q = HUE[look.hue] || HUE.r; p.blob(0.5, -20.5, 5, 6, q, [-0.75, 0.45]); p.rows(-3, -25, ['.w', 'w.', 'w.']); p.rect(-1, -15, 3, 1, q[2]); p.set(0, -14, q[1]); }, p => { p.outline('k'); p.at(8, 29); for (let y = -13; y <= 0; y++) p.set(Math.abs(y) % 6 < 3 ? 0 : -1, y, 'c'); });
@@ -558,27 +581,42 @@ p.rows(-8, -19, ['B...............B', 'BB..BBBB.BBBB..BB', '.BBBBBBB.BBBBBBB.', 
     for (let i = 0; i < 5; i++) { const cx = -16 + i * 8, on = (i + f) % 2; p.rect(cx - 1, -9, 3, 2, 'S'); p.blob(cx, -4, 3.4, 3.6, [on ? 'w' : 'Y', on ? 'Y' : 'y', on ? 'y' : 'o']); }
   }, p => p.outline('k'));
   // ---- things for the horse ----
-  make.engel = (f, look) => { const h = Math.max(12, Math.round(look.h || 21)); return pic(34, h + 10, 17, h + 6, p => {
-    for (let y = 3; y < h - 3; y += 7) for (let x = -9; x < 10; x++) { const k = Math.floor((x + 9 + y * 0.7) / 4) % 2; p.rect(x, -h + y, 1, 4, k ? 'r' : 'w'); p.set(x, -h + y + 3, k ? 'R' : 'C'); }
-    for (const x of [-12, 9]) { p.rect(x, -h, 4, h, 'c'); p.rect(x, -h, 1, h, 'w'); p.rect(x + 3, -h, 1, h, 'C'); p.blob(x + 2, -h - 1, 2.6, 2.4, ['Y', 'y', 'o']); p.rect(x - 1, -2, 6, 2, 'S'); }
-  }, p => p.outline('k')); };
-  make.saman = () => pic(32, 24, 16, 20, p => { p.rect(-11, -14, 23, 14, 'y'); p.rect(-11, -14, 23, 2, 'Y'); p.rect(-11, -4, 23, 4, 's'); p.rect(9, -13, 3, 13, 'o'); for (let i = 0; i < 9; i++) p.rect(-10 + (i * 7) % 20, -12 + (i * 5) % 11, 3, 1, i % 2 ? 's' : 'Y'); p.rect(-6, -14, 2, 14, 'r').rect(5, -14, 2, 14, 'r'); p.rows(-13, -9, ['y.', '.y']); p.rows(12, -6, ['.y', 'y.']); }, p => p.outline('k'));
-  count.trambolin = 3;
-  make.trambolin = f => pic(48, 24, 24, 20, p => {
+  // Barriers stand across the track, one sees them from the narrow side: the far post, rails that run away from us, the near post. The high one is blue
+  const fence = (p, h) => {
+    const A = h > 17 ? 'u' : 'r', B = h > 17 ? 'v' : 'R';
+    p.rect(2, -h + 2, 2, h - 2, 'C'); p.rect(3, -h + 2, 1, h - 2, 's'); p.rect(2, -h, 2, 2, 'y'); p.set(2, -h, 'Y');
+    for (let r = -h + 4; r < -2; r += 5) for (let i = -3; i < 3; i++) { const y = r - ((i + 3) >> 1), hue = (i + 3) >> 1 === 1; p.set(i, y, hue ? 'w' : A).set(i, y + 1, hue ? 'w' : A).set(i, y + 2, hue ? 'C' : B); }
+    p.rect(-4, -h + 4, 2, h - 4, 'w'); p.rect(-3, -h + 4, 1, h - 4, 'C'); p.rect(-4, -h + 2, 2, 2, 'y'); p.set(-4, -h + 2, 'Y');
+  };
+  make.engel = (f, look) => { const h = Math.max(11, Math.round(look.h || 15)); return pic(22, h + 8, 11, h + 5, p => fence(p, h - 1), p => p.outline('k')); };
+  count['engel.yikik'] = 4; // somebody ran into it: tips over, lies there
+  make['engel.yikik'] = (f, look) => { const h = Math.max(11, Math.round(look.h || 15)); return pic(64, 44, 26, 40, p => fence(p, h - 1), p => { if (f) { p.turn([0, 0.5, 1.05, 1.5][f], 29, 40); } p.outline('k'); }); };
+  const hay = p => { p.poly([[-6, -9], [-3, -11], [6, -11], [6, -3], [4, 0], [-6, 0]], 'y'); p.poly([[-6, -9], [-3, -11], [6, -11], [4, -9]], 'Y'); p.rect(4, -9, 2, 7, 'o'); p.rect(4, -2, 1, 2, 'o'); p.rect(-6, -2, 10, 2, 's'); p.rect(-3, -9, 1, 9, 'r').rect(1, -9, 1, 9, 'r'); p.line(-3, -9, -1, -11, 'p').line(1, -9, 3, -11, 'p'); p.set(-5, -7, 'Y').set(-1, -5, 's').set(3, -6, 'Y').set(-5, -4, 's').set(0, -7, 'Y').set(3, -4, 's'); };
+  make.saman = () => pic(22, 20, 11, 17, hay, p => p.outline('k'));
+  count['saman.yikik'] = 4; // Karamel came down on it: it rolls over
+  make['saman.yikik'] = f => pic(48, 34, 16, 29, hay, p => { if (f) p.turn([0, 0.5, 1.05, 1.57][f], 22, 28); p.outline('k'); });
+  count.trambolin = 3; // look.at: where he stands on the mat, there it goes down
+  const sunk = (x, at) => { at = Math.max(-11, Math.min(11, at || 0)); const u = x < at ? (at - x) / (at + 14) : (x - at) / (14 - at); return 1 - u * u; };
+  make.trambolin = (f, look) => look.low ? pic(48, 24, 24, 20, p => { // for the horse: low enough to gallop onto
+    const d = [0, 4, -4][f];
+    for (const x of [-14, -5, 5, 14]) p.limb([[x, -5, 2], [x * 0.92, 0, 2]], 'e', 'v');
+    for (let x = -14; x <= 14; x++) { const y = -7 + d * sunk(x, look.at), c = Math.abs(x) < 5; p.rect(x, y, 1, 3, c ? 'Y' : 'u'); p.set(x, y, c ? 'w' : 'U'); p.set(x, y + 2, c ? 'y' : 'v'); }
+    for (const x of [-18, 14]) { p.rect(x, -8, 5, 4, 'r'); p.rect(x, -8, 5, 1, 'p'); }
+  }, p => p.outline('k')) : pic(48, 24, 24, 20, p => {
     const d = [0, 5, -3][f];
     p.limb([[-15, -10, 2], [-11, 0, 2]], 'e', 'v'); p.limb([[15, -10, 2], [11, 0, 2]], 'e', 'v'); p.limb([[-6, -9, 1], [-5, 0, 1]], 'v', 'v'); p.limb([[6, -9, 1], [5, 0, 1]], 'v', 'v');
-    for (let x = -14; x <= 14; x++) { const y = -11 + d * (1 - x * x / 196); p.rect(x, y, 1, 3, Math.abs(x) < 5 ? 'Y' : 'u'); p.set(x, y, Math.abs(x) < 5 ? 'w' : 'U'); p.set(x, y + 2, Math.abs(x) < 5 ? 'y' : 'v'); }
+    for (let x = -14; x <= 14; x++) { const y = -11 + d * sunk(x, look.at); p.rect(x, y, 1, 3, Math.abs(x) < 5 ? 'Y' : 'u'); p.set(x, y, Math.abs(x) < 5 ? 'w' : 'U'); p.set(x, y + 2, Math.abs(x) < 5 ? 'y' : 'v'); }
     for (const x of [-19, 15]) { p.rect(x, -12, 5, 4, 'r'); p.rect(x, -12, 5, 1, 'p'); }
   }, p => p.outline('k'));
   count.havuz = 2;
-  make.havuz = f => pic(70, 26, 35, 22, p => { // paddling pool with a duck
-    p.poly([[-28, -8], [28, -8], [26, 0], [-26, 0]], 'u'); for (let i = 0; i < 7; i++) p.disc(-23 + i * 8, -4, 1.8, 1.8, i % 2 ? 'Y' : 'U'); p.rect(-26, -1, 52, 1, 'v'); p.rect(-29, -10, 58, 3, 'U'); p.rect(-29, -10, 50, 1, 'w'); p.rect(-26, -8, 52, 1, 'u');
-    for (let i = 0; i < 6; i++) p.rect(-24 + i * 9 + f * 3, -9, 4, 1, 'w');
-    p.rows(8, -19 + f, ['..yyy...', '..ykyoo.', '..yyyo..', 'y.yyy...', 'yyyyyyy.', 'yyoyyyy.', '.yyyyy..', '..ooo...']);
+  make.havuz = f => pic(58, 26, 29, 22, p => { // small paddling pool with a duck, one looks into it from above
+    p.poly([[-20, -4], [20, -4], [18, 0], [-18, 0]], 'u'); for (let i = 0; i < 6; i++) p.disc(-15 + i * 6, -2, 1.2, 1.2, i % 2 ? 'Y' : 'U'); p.rect(-18, -1, 36, 1, 'v');
+    p.disc(0, -5, 21, 2.8, 'U'); p.disc(0, -5, 18.5, 1.8, 'v'); p.rect(-15, -5, 30, 1, 'u'); p.rect(-17, -7, 21, 1, 'w'); for (let i = 0; i < 4; i++) p.rect(-14 + i * 7 + f * 2, -5 + i % 2, 3, 1, 'w');
+    p.rows(3, -11 + f, ['..yy..', '..ykoo', 'y.yy..', 'yyyyy.', '.yyo..']);
   }, p => p.outline('k'));
   make.flama = (f, look) => { const h = Math.round(look.h || 90); return pic(42, h + 14, 21, h + 10, p => { // pennants hang low over the track
-    for (const x of [-15, 14]) { p.rect(x, -h - 7, 2, h + 7, 'C'); p.rect(x, -h - 7, 1, h + 7, 'w'); p.blob(x + 1, -h - 8, 2, 2, ['Y', 'y', 'o']); }
-    p.rect(-14, -h - 7, 29, 1, 'c'); for (let i = 0; i < 4; i++) p.poly([[-13 + i * 7, -h - 6], [-7 + i * 7, -h - 6], [-10 + i * 7, -h]], 'ruyP'[i]); for (let i = 0; i < 4; i++) p.poly([[-9 + i * 7, -h - 6], [-7 + i * 7, -h - 6], [-10 + i * 7, -h]], 'RvoB'[i]);
+    for (const x of [-16, 15]) { p.rect(x, -h - 7, 2, h + 7, 'C'); p.rect(x, -h - 7, 1, h + 7, 'w'); p.blob(x + 1, -h - 8, 2, 2, ['Y', 'y', 'o']); }
+    p.rect(-15, -h - 7, 31, 1, 'c'); for (let i = 0; i < 4; i++) p.poly([[-13 + i * 7, -h - 6], [-7 + i * 7, -h - 6], [-10 + i * 7, -h]], 'ruyP'[i]); for (let i = 0; i < 4; i++) p.poly([[-9 + i * 7, -h - 6], [-7 + i * 7, -h - 6], [-10 + i * 7, -h]], 'RvoB'[i]);
   }, p => p.outline('k')); };
   // ---- small things ----
   count.gul = 2; make.gul = f => pic(12, 16, 6, 8, p => { p.line(0, 0, f ? 2 : -1, 6, 'l'); p.rows(0, 2, ['.l', 'll']); p.blob(0, -2, 3.2, 3, ['p', 'r', 'R']); p.set(0, -2, 'R').set(-1, -3, 'R'); }, p => p.outline('k'));

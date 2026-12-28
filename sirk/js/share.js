@@ -112,8 +112,9 @@
   };
 
   /* ---- the book ---------------------------------------------------------------------
-     Store 'book': { d359: { at, mine: {p, d, a} or null, f: [rows of friends] } }
-     Read fresh and checked every time, because anything may be in there. */
+     Store 'book': { d359: { at, v, mine: {p, d, a} or null, f: [rows of friends] } }
+     Read fresh and checked every time, because anything may be in there. v = version of the programme:
+     points from another programme are not comparable and are left out. */
   const goodRow = p => !!p && typeof p.n === 'string' && !!p.n && cleanName(p.n) === p.n && good(p);
   const good = p => !!p && isInt(p.p, 0, POINTS_MAX) && p.p % 10 === 0 && isInt(p.d, -1, ACTS.length - 1) && isInt(p.a, 0, 255);
   const rowOf = p => ({ n: p.n, p: p.p, d: p.d, a: p.a });
@@ -121,12 +122,12 @@
   const book = () => {
     const all = Store.get('book', {}), out = {}; if (!all || typeof all !== 'object' || Array.isArray(all)) return out;
     Object.keys(all).forEach(k => {
-      const r = all[k], day = /^d\d{1,5}$/.test(k) ? +k.slice(1) : -1; if (!r || !isInt(day, 0, 16383)) return;
-      out[k] = { at: Number(r.at) || 0, day, mine: good(r.mine) ? { p: r.mine.p, d: r.mine.d, a: r.mine.a } : null, f: (Array.isArray(r.f) ? r.f : []).filter(goodRow).map(rowOf).sort(best).slice(0, 20) };
+      const r = all[k], day = /^d\d{1,5}$/.test(k) ? +k.slice(1) : -1; if (!r || !isInt(day, 0, 16383) || (r.v || 1) !== programme()) return;
+      out[k] = { at: Number(r.at) || 0, v: programme(), day, mine: good(r.mine) ? { p: r.mine.p, d: r.mine.d, a: r.mine.a } : null, f: (Array.isArray(r.f) ? r.f : []).filter(goodRow).map(rowOf).sort(best).slice(0, 20) };
     });
     return out;
   };
-  const of = day => book()['d' + day] || { at: 0, day, mine: null, f: [] };
+  const of = day => book()['d' + day] || { at: 0, v: programme(), day, mine: null, f: [] };
   const save = rec => {
     const all = book(); rec.at = Date.now(); all['d' + rec.day] = rec;
     Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(BOOK_MAX).forEach(k => delete all[k]);

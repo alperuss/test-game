@@ -201,6 +201,7 @@
     if (!def.over) { if (Show.peek().phase !== 'off') Show.close(); } else if (name !== 'pause' && Show.peek().paused && !doc.hidden) Show.resume();
     place(); const me = cur; cur.timers.push(root.setTimeout(() => { if (cur === me) live.textContent = def.say || ''; }, 60));
     if (def.start) def.start(me); music(); guard(); if (keyed) focusMain();
+    if (name === 'title' || name === 'map' || (name === 'done' && arg.next !== undefined)) later(800, () => { const a = actOf(name === 'done' ? arg.next : goOn()); if (a) Show.prepare({ act: a.act, level: a.level, seed: a.seed }); }); // the next act is ready before it is asked for
     if (!raf) raf = root.requestAnimationFrame(frame); paint();
   };
   const leave = () => { if (cur) { cur.timers.forEach(root.clearTimeout); if (cur.end) cur.end(); } cur = null; };
@@ -596,8 +597,8 @@
       };
     },
     bad: why => {
-      const text = { broken: 'Bu link yarım kalmış ya da bozulmuş. Arkadaşından bir daha göndermesini iste.', newer: 'Bu link oyunun daha yeni bir sürümünden. Sayfayı yenile, olmazsa biraz bekle.', older: 'Bu link eski bir programdan. O gösteri artık oynanmıyor.', early: 'Bu gösterinin günü daha gelmedi. Telefonunun tarihi doğru mu?' }[why]; let sheet = null;
-      return { title: 'Link açılmadı', up: () => show('title'), say: text, place: () => { sheet = compose(area('B'), [part.text('Bilet geçmedi', { color: 'r', size: 2 }), part.text(text), part.boss('Gişe bende. Ben de okuyamadım.')]); return [backButton(), Object.assign(slot('A'), { id: 'main', kind: 'main', label: 'Ana ekran', act: () => goBack() })]; }, paint: t => { wall(sheet); sheet.draw(t); } };
+      const text = { broken: 'Bu link yarım kalmış ya da bozulmuş. Arkadaşından bir daha göndermesini iste.', newer: 'Bu link oyunun daha yeni bir sürümünden. Sayfayı yenile, olmazsa biraz bekle.', older: 'Bu link eski programdan. Numaraları yeniledik, o gösteri artık oynanmıyor. Bugünkü duruyor, arkadaşını da çağır.', early: 'Bu gösterinin günü daha gelmedi. Telefonunun tarihi doğru mu?' }[why]; let sheet = null;
+      return { title: 'Link açılmadı', up: () => show('title'), say: text, place: () => { sheet = compose(area('B'), [part.text('Bilet geçmedi', { color: 'r', size: 2 }), part.text(text), part.boss(why === 'older' ? 'Bu bileti hatırladım. Güzel akşamdı.' : 'Gişe bende. Ben de okuyamadım.')]); return [backButton(), Object.assign(slot('A'), { id: 'main', kind: 'main', label: 'Ana ekran', act: () => goBack() })]; }, paint: t => { wall(sheet); sheet.draw(t); } };
     }
   };
   const wall = sheet => { plain(); for (let i = 0; i < W / 14; i++) { fill((i + Math.floor(calm() ? 0 : age() * 3)) % 3 ? 'y' : 'o', i * 14 + 5, top + 1 + (i % 2), 2, 3); }

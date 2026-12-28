@@ -21,7 +21,7 @@
   let o = null, act = null, st = null, R = null, phase = 'off', pt = 0, paused = false, tick = 0, clock0 = 0;
   let queue = [], down = false, up = false, finger = null, held = false;
   let freeze = 0, acc = 0, slow = 1, slowFor = 0, shake = 0, pops = [], bits = [], bubble = null, again = 0, teach = 0, waiting = null, jumps = 0, resumeIn = 0;
-  let made = null, said = [], teachPlan = null, index = 0, item = null, curtain = 0, log = [], simT = 0, danger = -1, resizeAsked = false, turned = false;
+  let made = null, next = null, job = null, wanted = null, said = [], teachPlan = null, index = 0, item = null, curtain = 0, log = [], simT = 0, danger = -1, resizeAsked = false, turned = false, coming = { i: -1 }, drawn = 0;
 
   const calm = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const tell = (name, data) => {
@@ -45,16 +45,27 @@
   };
   const begin = () => {
     R = { points: 0, falls: 0, lives: o.lives, maxLives: Math.max(3, o.lives), bags: 0, perfect: 0, near: 0, chain: 0, best: 0, seconds: 0, metres: 0, acts: 0, bonus: 0, tricks: 0, ended: false, signs: 0 };
-    index = 0; pops = []; bits = []; bubble = null; log = []; teach = o.teach || 0; jumps = 0; again = 0; shake = 0;
+    index = 0; coming = { i: -1 }; pops = []; bits = []; bubble = null; log = []; teach = o.teach || 0; jumps = 0; again = 0; shake = 0;
     load(); go('intro');
   };
+  /* The course of an act. The same act once more is known already, and what soon() has begun is only finished:
+     a trapeze act takes a tenth of a second here and more than one on a slow phone, that would be a visible stop. */
+  const idOf = q => [q.act, JSON.stringify(q.level), q.seed].join(), luck = q => Hand.random(q.seed === undefined ? 1 : q.seed);
+  const course = q => { const id = idOf(q); if (made && made.id === id) return made.st; while (job && job.id === id) soon(q, 1e9); made = next && next.id === id ? next : { id, st: root.Acts[q.act].make(q.level, luck(q)) }; next = null; return made.st; };
+  // Builds a coming act for about so many milliseconds, while something else is on. true = there is nothing (more) to do
+  const soon = (q, ms) => {
+    const A = root.Acts[q.act], id = idOf(q); if (!A.build || (made && made.id === id) || (next && next.id === id)) return true; // the other acts are built at once
+    if (!job || job.id !== id) job = { id, work: A.build(q.level, luck(q)) };
+    for (const t0 = root.performance.now(); ;) { const r = job.work.next(); if (r.done) { next = { id, st: r.value }; job = null; return true; } if (root.performance.now() - t0 >= ms) return false; }
+  };
+  // a menu that knows what comes next has it built while nothing moves
+  const prepare = (q, more) => { if (more !== true) wanted = q; if (q === wanted && !/intro|play|fall|close/.test(phase) && !soon(q, 6)) root.setTimeout(prepare, 16, q, true); };
+  // and in a programme the next act is built during the one before: a few hundredths of the time while he runs, more while he bows and the curtain falls
+  const further = gap => { if (!o || !o.programme || phase === 'over' || phase === 'off') return; if (coming.i !== index) coming = { i: index, q: o.programme.next ? o.programme.next(index + 1) : o.programme[(index + 1) % o.programme.length], done: false }; if (!coming.done) coming.done = soon(coming.q, phase === 'play' ? Math.max(2, gap * 0.07) : 12); };
   const load = () => {
     item = o.programme ? (o.programme.next ? o.programme.next(index) : o.programme[index % o.programme.length]) : { act: o.act, level: o.level, seed: o.seed };
     act = root.Acts[item.act]; if (!act) throw new Error('Show: ' + item.act);
-    // the same act once more: the course is known already, building it again would cost a visible moment
-    const id = [item.act, JSON.stringify(item.level), item.seed].join();
-    if (!made || made.id !== id) made = { id, st: act.make(item.level, Hand.random(item.seed === undefined ? 1 : item.seed)) };
-    st = act.clone(made.st, 1e9);
+    st = act.clone(course(item), 1e9);
     simT = 0; danger = -1; R.tricks += st.tricks || 0; R.sign = 0;
     root.Stage.setup({ act: act.id, town: item.town !== undefined ? item.town : o.town, level: Hand.level(item.level).n });
     layout();
@@ -156,7 +167,7 @@
       tick++; n++; beat();
       if (!o) return;
     }
-    paint(Math.max(0, Math.min(1, (now - clock0) / MS - tick)));
+    paint(Math.max(0, Math.min(1, (now - clock0) / MS - tick))); further(Math.min(150, now - drawn)); drawn = now;
   };
   const beat = () => { // one tick, 1/120 s of real time
     effects();
@@ -178,8 +189,10 @@
 
   const play = () => {
     if (teach > 0 && !waiting) { // first evening: the world waits for the finger
+      let early = down && R.falls > 0 && act.ready(st); // who has fallen already and touches before that moment comes would never get to see it
       if (teachPlan && !act.ready(st)) teachPlan = null;
-      if (!teachPlan && act.ready(st) && pt % 24 === 0) { const q = act.airy || st.fly ? act.bot(st, {}) : Hand.moment(act, st); if (q && !q.lost) teachPlan = { at: pt + Math.round(q.in / DT), hold: q.hold }; }
+      if (!teachPlan && act.ready(st) && (early || pt % 24 === 0)) { const q = act.airy || st.fly ? act.bot(st, {}) : Hand.moment(act, st); if (q && !q.lost) teachPlan = { at: pt + Math.round(q.in / DT), hold: q.hold }; else if (q) early = false; } // nothing can be saved any more: then he may try
+      if (early && !(teachPlan && pt >= teachPlan.at)) { down = held = false; if (!pops.some(p => p.wait)) { pop('Bekle!', st.x, act.head ? act.head(st) + 14 : 50, 'Y', 1); pops[pops.length - 1].wait = true; } }
       if (teachPlan && pt >= teachPlan.at) { waiting = { hold: teachPlan.hold }; teachPlan = null; tell('wait', { hold: waiting.hold }); }
     }
     if (waiting) { if (!down) return; waiting = null; teach--; }
@@ -241,6 +254,7 @@
   const miss = e => {
     R.falls++; R.lives--; R.chain = 0; R.diedBy = e.by; R.diedIn = act.id; down = up = held = false; waiting = null;
     if (phase === 'over') return;
+    pops = pops.filter(p => p.fixed); // no praise any more
     freeze = T.stop; slow = 1; slowFor = 0; shake = calm() ? 0 : 26;
     spark(e.x, e.y, 14, e.by === 'talas' ? ['s', 'C', 'S'] : ['o', 'y', 'r', 'e']);
     const lines = act.says[e.by] || Object.values(act.says)[0];
@@ -385,7 +399,7 @@
   };
 
   root.Show = {
-    open, close, pause, resume, T, POINTS,
+    open, close, pause, resume, prepare, T, POINTS,
     // for tests and for the menus: what is going on now
     peek: () => ({ phase, paused, tick, pt, act: act && act.id, index, item, state: st, points: R && R.points, lives: R && R.lives, falls: R && R.falls, result: R && result(false), log, waiting: !!waiting, jumps, freeze, curtain, view })
   };

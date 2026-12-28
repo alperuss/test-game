@@ -234,8 +234,8 @@
   /* Figures are painted when they are first needed. To keep that out of the middle of a jump,
      every picture on the screen paints one figure of the act ahead of time. */
   const Z = 'tumble sit down up mid cheer walk wave', AHEAD = {
-    lion: ['zipir', Z + ' ride leap', 'minnos', 'trot awake up leap down land crouch shock run sit eat'], balls: ['zipir', Z + ' flip crouch wobble flat stuck'],
-    rope: ['zipir', Z + ' ip air net hang crouch wobble'], horse: ['zipir', Z + ' at stuck slide havlu kuyruk semsiye', 'karamel', 'run jump look brake'], trapeze: ['zipir', Z + ' trapez flip net air uc'] };
+    lion: ['zipir', Z + ' ride leap duck', 'minnos', 'trot awake up leap down land crouch shock run sit eat'], balls: ['zipir', Z + ' flip crouch wobble flat stuck stand'],
+    rope: ['zipir', Z + ' ip air net hang crouch wobble flip stand'], horse: ['zipir', Z + ' at stuck slide havlu kuyruk semsiye crouch flip hang', 'karamel', 'run jump land look brake stand'], trapeze: ['zipir', Z + ' trapez flip net air uc crouch bow'] };
   let ahead = [], dressed = null;
   const prepare = v => {
     const S = root.Sprites; if (!S) return; const id = act + '|' + (v.costume || '');

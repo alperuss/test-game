@@ -160,6 +160,7 @@
     chain: (k, t) => k.t(523, t, 0.12, 0.38, { to: 349 }),
     wait: (k, t) => { k.t(784, t, 0.08, 0.36); k.t(1046, t + 0.1, 0.16, 0.36); },
     tok: (k, t) => { k.t(560, t, 0.06, 0.6, { to: 260, hold: 0.4 }); k.n(t, 0.03, 0.32, 2500); },
+    miyav: (k, t) => { k.p(620, t, 0.09, 0.2, { to: 980, hold: 0.7 }, 2); k.p(980, t + 0.09, 0.16, 0.2, { to: 520, vib: 0.03, hold: 0.7 }, 2); }, // somebody stood on a tail
     flip: (k, t) => k.n(t, 0.14, 0.5, 1100, { to: 3200, kind: 'bandpass', q: 1.2, attack: 0.05 }),
     dip: (k, t) => k.t(392, t, 0.07, 0.2, { to: 311, hold: 0.4 }),
     release: (k, t) => { k.n(t, 0.22, 0.24, 600, { to: 3400, kind: 'bandpass', q: 1.2, attack: 0.07 }); k.t(520, t, 0.16, 0.22, { to: 880 }); },
