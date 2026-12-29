@@ -74,6 +74,14 @@
   #dress canvas { width: 34px; height: 34px; }
   #mute { right: max(6px, env(safe-area-inset-right)); }
   #mute svg { width: 28px; height: 28px; }
+  #games { right: max(6px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 48px); }
+  #games svg { width: 28px; height: 28px; }
+  .out {                         /* the way out, in words */
+    pointer-events: auto; touch-action: manipulation; color: var(--mint); font-weight: 600; line-height: 1;
+    font-size: max(15px, calc(var(--u) * 17)); padding: .8em 1em .6em; text-underline-offset: .25em; position: relative;
+  }
+  .out::after { content: ""; position: absolute; inset: -3px -12px -14px; }      /* a thumb needs more than the words */
+  [hidden] { display: none !important; }
   #mute .off { display: none; }
   #mute[aria-pressed="true"] .on { display: none; }
   #mute[aria-pressed="true"] .off { display: inline; }
@@ -155,6 +163,7 @@
     .line { font-size: 15px; line-height: 1.05; }
     .meta { font-size: 13px; line-height: 1.1; }
     .cta { font-size: 14px; padding: .3em 1em .14em; }
+    .out { font-size: 14px; padding-block: .5em .3em; }
     #toast { font-size: 14px; padding: .3em .7em .12em; }    /* it must not cover the lives */
   }
   @media (max-height: 300px) {
@@ -175,8 +184,8 @@
     #bar { width: 100%; }
   }
   @media (max-width: 350px) {                 /* keeps the loudspeaker off the window frame */
-    #mute { right: 0; }
-    #mute svg { width: 24px; height: 24px; }
+    #mute, #games { right: 0; }
+    #mute svg, #games svg { width: 24px; height: 24px; }
     #dress { left: -2px; }
     #dress canvas { width: 30px; height: 30px; }
   }
@@ -203,6 +212,12 @@
       <path class="off" d="M19 11l6 6M25 11l-6 6"/>
     </svg>
   </button>
+  <a id="games" class="corner" href="../" aria-label="Bütün oyunlar">
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 14L14 5l10 9"/>
+      <path d="M7 13.5V23h14v-9.5L14 7.3z" fill="currentColor"/>
+    </svg>
+  </a>
 </div>
 <div id="toast"></div>
 <div id="count"></div>
@@ -228,6 +243,7 @@
   <div id="v-paused">
     <p class="line">Dayı da bir nefes aldı.</p>
     <p class="cta">Devam için dokun</p>
+    <a class="out" href="../">Bütün oyunlar</a>
   </div>
 </div>
 
@@ -5079,7 +5095,9 @@
   }
   const mute = $('mute'),
     dressing = $('dress'),
-    onButton = e => !!(e.target.closest && e.target.closest('.corner')); // the two corners never touch the game
+    games = $('games'),
+    out = document.querySelector('.out'),
+    onButton = e => !!(e.target.closest && e.target.closest('.corner, .out')); // the corners and the way out never touch the game
   let held = 0,
     lastDown = -99;
   addEventListener(
@@ -5121,7 +5139,7 @@
       return;
     }
     if (e.code !== 'Space' && e.key !== 'Enter' && e.key !== 'ArrowUp') return;
-    if ((document.activeElement === mute || document.activeElement === dressing) && e.key !== 'ArrowUp') return; // a button keeps its own keys
+    if ([mute, dressing, games, out].includes(document.activeElement) && e.key !== 'ArrowUp') return; // a button keeps its own keys
     e.preventDefault();
     if (!e.repeat) userTap();
   });
@@ -5142,6 +5160,19 @@
       audio.tone('triangle', 420, 760, 0.09, 0.1);
     }
     if (e.detail) dressing.blur();
+  });
+  // The page with all games is one folder up; inside a frame there is no such page.
+  try {
+    games.hidden = out.hidden = window.top !== window;
+  } catch (e) {
+    games.hidden = out.hidden = true;
+  }
+  // In the middle of a night the house only stops the game: nobody loses a run to a stray thumb.
+  games.addEventListener('click', e => {
+    if (G.mode !== 'play' && !(G.mode === 'paused' && G.resume > 0)) return;
+    e.preventDefault();
+    pause();
+    if (e.detail) games.blur();
   });
   for (const b of [mute, dressing])
     b.addEventListener('touchend', e => {

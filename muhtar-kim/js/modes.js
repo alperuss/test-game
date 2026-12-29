@@ -447,7 +447,8 @@
     back: '<path d="M15 4l-8 8 8 8"/>',
     on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.4a8 8 0 0 1 0 11.2"/>',
     off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
-    close: '<path d="M6 6l12 12M18 6L6 18"/>'
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    house: '<path d="M3.5 11.5L12 4l8.5 7.5M6 10.5V20h12v-9.5"/>'
   };
   function svg(name) {
     const s = el('i', { class: 'glyph', 'aria-hidden': 'true' });
@@ -460,6 +461,8 @@
     paint();
     return b;
   }
+  /** The page with all games is one folder up. Inside a frame there is no such page. */
+  const GAMES = (() => { try { return window.top === window ? '../' : ''; } catch (e) { return ''; } })();
   const stars = (n, size) => el('span', { class: 'stars', 'data-n': n, role: 'img', 'aria-label': n ? '3 yıldızdan ' + n : 'Yıldız yok', style: size ? { '--s': size + 'px' } : null });
   /** Little tea glasses for the tries that are left. */
   const glasses = (left) => el('span', { class: 'glasses', 'data-n': left, role: 'img', 'aria-label': left ? left + ' hakkın var' : 'Hakkın bitti' });
@@ -887,6 +890,7 @@
     return M.play({
       id: task.id, level: task.level, seed: task.seed, label: label, handover: !!hooks.handover,
       goals: hooks.goals, dare: hooks.dare, restart: hooks.restart, leave: hooks.leave,
+      games: hooks.counts || hooks.mid ? '' : GAMES,        // where leaving costs a try, only the button that says so leads out
       onStart() { started = true; if (hooks.start) hooks.start(); if (p.pauseFirst) window.setTimeout(() => window.dispatchEvent(new Event('blur')), 0); },
       onResult(r) { last = r; const show = hooks.result(r); try { noteBest(r); } catch (e) { console.error(e); } return show; }      // the try first, the statistics after it
     }).then((r) => {
@@ -1136,7 +1140,7 @@
         item('party', 'Aynı telefonda', running ? 'Yarım kalan oyun var' : '2 ile 6 kişi', () => show('party')),
         item('duel', 'Meydan oku', (shareBase() ? 'Link' : 'Kod') + ' at, kapışın', () => show('duels')),
         S.lasting ? null : el('p', { class: 'home-note' }, 'Bu pencerede kayıt tutulmuyor. Sayfa kapanınca her şey sıfırlanır.'),
-        el('div', { class: 'home-foot' }, btn('Karnem', 'btn-small', () => show('card')), soundButton())));
+        el('div', { class: 'home-foot' }, btn('Karnem', 'btn-small', () => show('card')), GAMES ? el('a', { class: 'btn btn-small all-games', href: GAMES }, svg('house'), 'Bütün oyunlar') : null, soundButton())));
     return {
       node: node, ground: C.sky, up: null, scene: homeScene,
       after() {

@@ -189,6 +189,8 @@
   };
   const row = list => { const c = slot('C'), n = list.length, w = Math.floor((c.w - (n - 1) * 4) / n); return list.map((b, i) => Object.assign({ x: c.x + i * (w + 4), y: c.y, w, h: c.h, kind: 'small' }, b)); };
   const corner = (side, b) => Object.assign({ x: side < 0 ? lef + 4 : W - rig - 28, y: top + 4, w: 24, h: 22, kind: 'icon' }, b);
+  // the page with all games is one folder up; inside a frame there is no such page
+  const framed = (() => { try { return root.top !== root; } catch (e) { return true; } })(), gamesButton = () => corner(-1, { id: 'games', name: 'Bütün oyunlar', icon: 'house', href: '../' });
   const soundButton = more => corner(1, Object.assign({ id: 'sound', name: Sound.muted ? 'Sesi aç' : 'Sesi kapat', icon: Sound.muted ? 'mute' : 'loud', act: () => { Sound.muted = !Sound.muted; Store.set('mute', !!Sound.muted); if (!Sound.muted) { Sound.wake(true); music(); play('tik'); } refresh(); } }, more));
   const backButton = (icon, name) => corner(-1, { id: 'back', name: name || 'Geri', icon: icon || 'back', act: () => goBack() });
 
@@ -411,8 +413,8 @@
         title: 'Sirk geldi', tune: 'acilis', any: fresh ? 'click' : '', day,
         say: fresh ? 'Tek dokunuşla oynanan sirk oyunu. Başlamak için dokun.' : 'Turnede ' + allStars() + ' yıldız. Rekor ' + num(best) + '.',
         place: () => {
-          setup(); const framed = (() => { try { return root.top !== root; } catch (e) { return true; } })(), a = slot('A'), out = [soundButton()];
-          if (!framed) out.push(corner(-1, { id: 'games', name: 'Öteki oyunlar', icon: 'house', href: '../' }));
+          setup(); const a = slot('A'), out = [soundButton()];
+          if (!framed) out.push(gamesButton());
           if (fresh) return [Object.assign(a, { id: 'main', kind: 'main', label: 'Başla', act: () => startTour(0) })].concat(out);
           const small = [{ id: 'map', label: 'Harita', name: 'Turne haritası, ' + allStars() + ' yıldız', stars: allStars(), act: () => show('map') }, { id: 'costumes', label: Store.get('fresh', '') ? 'Kostüm!' : 'Kostüm', name: 'Kostümler', kind: 'small', act: () => show('costumes') }]; if (duel) small.push({ id: 'table', label: 'Tablo', name: 'Arkadaş tablosu', act: () => show('duel', { day: duel.day }) });
           return [Object.assign(slot('B'), { id: 'endless', kind: 'second', label: 'Bitmeyen gösteri', sub: rival ? rival.n + ' ' + num(rival.p) + (rec.mine ? ', sen ' + num(rec.mine.p) : '') : best ? 'Rekor ' + num(best) + (rec.mine ? '   Bugün ' + num(rec.mine.p) : '') : 'Düşene kadar', act: () => startEndless(Share.today()) }),
@@ -525,7 +527,7 @@
         over: true, title: 'Ara', up: () => { bank(r, q.result); quit(); show(r.kind === 'tour' ? 'map' : 'title'); }, say: 'Oyun durdu. ' + num(q.points || 0) + ' puan.',
         place: () => {
           sheet = compose(area(false), [part.text('Ara', { size: 2, color: 'r' }), part.text(r.kind === 'tour' ? place3(r.n) + ': ' + actName(r.n) : 'Bitmeyen gösteri', { color: 'b' }), part.points(q.points || 0, 2), part.text(r.kind === 'tour' ? 'Bitişe ' + q.view.left + ' metre' : amount('best') > (q.points || 0) ? 'Rekora ' + num(amount('best') - q.points) + ' puan' : 'Rekor sende', { rank: 1 })]);
-          return [Object.assign(slot('A'), { id: 'main', kind: 'main', after: 0.12, label: 'Devam', act: () => Show.resume() }), corner(1, { id: 'go', name: 'Devam et', icon: 'go', after: 0.12, act: () => Show.resume() })]
+          return [Object.assign(slot('A'), { id: 'main', kind: 'main', after: 0.12, label: 'Devam', act: () => Show.resume() }), corner(1, { id: 'go', name: 'Devam et', icon: 'go', after: 0.12, act: () => Show.resume() })].concat(framed ? [] : [Object.assign(gamesButton(), { after: 0.12 })])
             .concat(row([(b => { const q = Object.assign({}, b); for (const k of ['x', 'y', 'w', 'h']) delete q[k]; return q; })(soundButton()), { id: 'again', label: 'Baştan', act: () => { bank(r, q.result); again(r); } }, { id: 'quit', label: 'Çık', act: () => goBack() }]));
         },
         paint: t => { dither('k', 0, 0, W, H); behind(); sheet.draw(t); }

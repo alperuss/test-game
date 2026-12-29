@@ -810,6 +810,7 @@
         dare       one more line on the intro ("Ayşe 640 puan yaptı")
         restart    true: the pause menu offers to begin again (quit: true, action: 'again')
         leave      text of the button that gives up; default 'Bırak, hakkım yansın'
+        games      address of the page with all games; the pause then has a way there
       Resolves with { id, seed, level, score, measure, line, marks, time, quit, action }.
       quit: true (score 0) when the player gave up. action: id of the pressed button. */
   M.play = function (o) {
@@ -1000,7 +1001,8 @@
       el('div', { class: 'shutter-sign' }, el('strong', {}, 'Hemen dönerim'), el('span', {}, 'Oyun seni bekliyor')),
       el('div', { class: 'shutter-buttons' }, go,
         c.o.restart ? el('button', { class: 'btn btn-plain', type: 'button', onclick: () => end(c, { quit: true, action: 'again' }) }, 'Baştan başla') : null,
-        el('button', { class: 'btn btn-plain', type: 'button', onclick: () => end(c, { quit: true }) }, c.o.leave || 'Bırak, hakkım yansın'), sound),
+        el('button', { class: 'btn btn-plain', type: 'button', onclick: () => end(c, { quit: true }) }, c.o.leave || 'Bırak, hakkım yansın'), sound,
+        c.o.games ? el('a', { class: 'shutter-games', href: c.o.games }, 'Bütün oyunlar') : null),
       c.number);
     frame.append(c.shutter);
     go.focus({ preventScroll: true });

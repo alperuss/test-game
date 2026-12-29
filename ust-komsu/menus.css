@@ -46,6 +46,7 @@
 .brick { background: linear-gradient(#c8553d 0 0) 0 0 / 22px 11px no-repeat, linear-gradient(#a8402c 0 0) 24px 0 / 12px 11px no-repeat, linear-gradient(#a8402c 0 0) 0 13px / 10px 12px no-repeat, linear-gradient(#c8553d 0 0) 12px 13px / 24px 12px no-repeat, linear-gradient(#c8553d 0 0) 0 27px / 22px 13px no-repeat, linear-gradient(#a8402c 0 0) 24px 27px / 12px 13px no-repeat, #f0dfc4; overflow: hidden; }
 .fine { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; column-gap: 14px; min-height: 26px; font-size: 14px; font-weight: 600; color: var(--paper); text-align: center; }
 .fine .how { font: inherit; } .fine a, .fine .how { color: inherit; min-height: 40px; margin-block: -7px; display: inline-flex; align-items: center; padding: 0 10px; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.fine a.others { min-height: 36px; margin-block: -3px; gap: 6px; padding: 0 14px 0 10px; border-radius: 18px; background: var(--paper); color: var(--ink); text-decoration: none; } .others .svg, .others svg { display: block; width: 18px; height: 18px; }
 .cover { cursor: pointer; } .town.cover .top { height: auto; align-items: flex-start; } .town.cover .top h1 { font-size: min(14.6vw, 74px); padding-top: 14px; letter-spacing: -.01em; white-space: nowrap; } .cover .foot { bottom: max(18px, env(safe-area-inset-bottom)); }
 .cover .btn { background: var(--paper); } .cover .go { justify-content: center; min-height: 68px; } .cover .go b { font-size: 29px; padding-right: 9px; }
 

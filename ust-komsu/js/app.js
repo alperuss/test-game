@@ -58,6 +58,7 @@ const App = (function () {
   }
   const btn = (label, cls, fn, more) => el('button', Object.assign({ type: 'button', class: 'btn ' + (cls || ''), onclick: () => { Sound.wake(); Sound.play('tick'); fn(); } }, more), label);
   const SVG = {
+    house: '<path d="M4.5 13.5L14 5l9.5 8.5M7.5 12v10.5h13V12" stroke-width="3.2"/>',
     back: '<path d="M17 6l-8 8 8 8" stroke-width="3.4"/>', left: '<path d="M17 6l-8 8 8 8" stroke-width="3.4"/>', right: '<path d="M11 6l8 8-8 8" stroke-width="3.4"/>',
     mute: '<path d="M4 11v6h5l6 5V6l-6 5z" fill="currentColor"/><path class="on" d="M19 10q3 4 0 8M22 7q6 7 0 14"/><path class="off" d="M20 11l6 6M26 11l-6 6"/>'
   };
@@ -216,7 +217,7 @@ const App = (function () {
     return { node, cls: 'at-street', sky: streets[at].slept ? NIGHT : House.STYLES[at].sky, place };
   };
   const forgetful = () => (Store.lasting ? null : el('span', { class: 'lost' }, Store.full ? 'Kayıt alanı dolu, yeni çözdüğün evler saklanmıyor.' : 'Bu tarayıcı kayıt tutmuyor, sayfa kapanınca sokak boşalır.'));
-  const others = () => { let framed = true; try { framed = window.top !== window; } catch (e) { /* framed by somebody else */ } return framed ? null : el('a', { class: 'others', href: '../' }, 'Öbür oyunlar'); };
+  const others = () => { let framed = true; try { framed = window.top !== window; } catch (e) { /* framed by somebody else */ } return framed ? null : el('a', { class: 'others', href: '../' }, icon('house'), 'Bütün oyunlar'); };
   function tiles() {
     const day = Daily.today(), ok = Daily.count > 0 && day >= 0, mine = ok && Share.of({ kind: 'day', day }).mine, c = chain.get(), date = Share.dateOf(day);
     const leaf = el('i', { class: 'leaf' + (mine ? ' lit' : '') }, String(date.getUTCDate()));

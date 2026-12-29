@@ -384,6 +384,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .shutter-sign strong { display: block; font-weight: inherit; font-size: clamp(38px, 11vw, 60px); line-height: 1; }
 .shutter-sign span { font-size: 20px; }
 .shutter-buttons { display: flex; flex-direction: column; gap: 14px; width: min(320px, 100%); }
+.shutter-games { align-self: center; min-height: 44px; display: inline-flex; align-items: center; padding: 4px 16px 0; color: var(--ink); font-size: 21px; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+@media (max-height: 380px) { .shutter-buttons { gap: 9px; } .shutter-buttons .btn { min-height: 46px; } .shutter-games { min-height: 40px; } }
 .shutter-number { display: none; font-size: 190px; line-height: 1; font-weight: inherit; color: var(--ink); }
 .shutter.counting > * { display: none; }
 .shutter.counting > .shutter-number { display: block; }
@@ -541,7 +543,10 @@ h1:focus { outline: none; }
 .poster:not(.wide) .poster-pic { position: relative; flex: 1; min-height: 58px; height: auto; }
 .home-note { grid-column: 1 / -1; padding: 8px 12px 5px; background: var(--ink); color: var(--paper); font-size: 16px; line-height: 1.1; text-align: center; text-wrap: balance; }
 .home-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
-.home-foot .btn { flex: 1; }
+.home-foot .btn { flex: 1 1 auto; white-space: nowrap; }
+.all-games { gap: 7px; }
+.all-games .glyph { width: 21px; height: 21px; margin-top: -3px; }
+@media (max-width: 359px) { .home-foot { gap: 10px; } .home-foot .btn { padding-inline: 10px; font-size: 18px; } .all-games .glyph { display: none; } }
 
 /* --- the path: one road through four streets --- */
 .path-screen .bar { position: sticky; top: 0; z-index: 3; max-width: none; background: var(--ink); }
