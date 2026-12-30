@@ -4,13 +4,14 @@ Tarayıcıda oynanan dört küçük oyun. Kurmak yok, üyelik yok: https://alper
 
 ## Sirk geldi
 
-Eski salon oyunlarının havasında, tek dokunuşla oynanan bir sirk. Dokununca zıplarsın, basılı tutunca daha yükseğe zıplarsın.
+Eski salon oyunlarının havasında, tek dokunuşla oynanan 3 boyutlu bir sirk. Sahneye tam yandan bakılır. Dokununca zıplarsın, basılı tutunca daha yükseğe zıplarsın.
 
 - **Beş gösteri:** Aslan Minnoş'la alevli çember, toptan topa atlama, ipte kediler, dört nala at, trapez.
 - **Turne:** 8 şehir, 40 perde, üçer yıldız. Üç canın var, düşünce son tabeladan devam edersin.
 - **Bitmeyen gösteri:** Düşene kadar sürer, gittikçe hızlanır. Program her gün yenidir ve herkese aynıdır.
 - **Arkadaşına yolla:** Puanını linkle gönder, o da aynı gösteriye çıksın. Adlar ve puanlar linkin içindedir, bir sunucuya yazılmaz.
 - **Kostümler:** Bütün puanların birikir ve yeni kostümler açar.
+- **Görüntü:** 3 boyutlu ya da piksel, ayarı durdurma ekranında. 3 boyutu açamayan telefonda oyun kendiliğinden pikselle oynanır. Kurallar ikisinde de aynıdır.
 
 ## Üst komşu
 
@@ -45,7 +46,7 @@ Tek dokunuşla oynanan bir refleks oyunu. Gece saat üç, dayı horluyor, sen de
 ## Dosyalar
 
 - `index.html`: dört oyundan birini seçtiren açılış sayfası
-- `sirk/`: Sirk geldi (her gösteri `js/acts/` içinde ayrı bir dosya, turne `js/tour.js` içinde)
+- `sirk/`: Sirk geldi (her gösteri `js/acts/` içinde ayrı bir dosya, turne `js/tour.js` içinde, 3 boyutlu görüntünün kaynağı `uc/` içinde)
 - `ust-komsu/`: Üst komşu (kurallar `js/rules.js`, evler `js/levels.js` ve `js/daily.js` içinde)
 - `muhtar-kim/`: Muhtar kim? (her mini oyun `js/games/` içinde ayrı bir dosya)
 - `dayi/`: Dayı uyuyor
@@ -57,4 +58,6 @@ Sirk geldi'nin linkleri yalnızca günü taşır. Gösterilerin kuralları ya da
 
 Sirk geldi'de çarpışmalar resimlerin kendi dış çizgisine bakar: `sirk/js/shapes.js` resimlerden ölçülmüştür, elle değiştirilmez. `sirk/js/sprites.js` içindeki bir resim değişirse bu dosya da yeniden ölçülmelidir.
 
-Derleme yok. Bilgisayarda denemek için `index.html` dosyasını tarayıcıda açman yeter.
+Sirk geldi'nin 3 boyutlu görüntüsü `sirk/js/uc.js` dosyasıdır ve `sirk/uc/` içindeki kaynaklardan `sh sirk/uc/build.sh` ile üretilir (esbuild gerekir, yolunu `ESBUILD` ile ver). İçinde [three.js](https://threejs.org) vardır (MIT lisansı, `sirk/uc/vendor/LICENSE-three.txt`). Yazı tipi Baloo 2'dir (SIL Open Font License, `sirk/font/OFL.txt`).
+
+Başka derleme yok. Bilgisayarda denemek için `index.html` dosyasını tarayıcıda açman yeter.

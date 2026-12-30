@@ -11,3 +11,14 @@
 #home .field::placeholder { color: #8f5b39; opacity: 1; }
 #home .sr, .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #insets { position: absolute; visibility: hidden; pointer-events: none; width: 0; height: 0; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+/* The new look (js/look.js): the same places, another brush. */
+.rich #home canvas { image-rendering: auto; }
+.rich #home.play > canvas:not(#uc) { display: none; }
+.rich #home .hit:focus-visible { border-radius: 18px; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(43, 18, 32, .85); }
+.rich #home .field { font: 700 18px/1.35 "Baloo Sirk", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; border-radius: 12px; outline: 2px solid #b4823c; background: #fffdf6; color: #2b1220; box-shadow: inset 0 2px 5px rgba(90, 40, 10, .22); }
+.rich #home .field:focus { outline-color: #c2182e; }
+.rival { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 58px * var(--gross, 1) + var(--u) * 50); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 6); padding: .38em .7em .22em; border-radius: calc(var(--u) * 4); font: 700 calc(var(--u) * 9)/1.1 "Baloo Sirk", ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; white-space: nowrap; pointer-events: none; color: #fff3d8; background: linear-gradient(#6b3a55, #4a2140); box-shadow: 0 0 0 calc(var(--u) * .7) #2b0d22, inset 0 calc(var(--u) * .6) 0 rgba(255, 214, 190, .28), 0 calc(var(--u) * 1.4) calc(var(--u) * 2.4) rgba(18, 3, 12, .6); }
+.rich #home:not(.play) .rival { display: none; }
+.rival.dik { right: calc(env(safe-area-inset-right, 0px) + var(--u) * 6); top: calc(env(safe-area-inset-top, 0px) + var(--u) * 43); } .rival.havada { top: auto; bottom: calc(var(--u) * 4); }
+.konus .rival.dar, .konus .rival.havada { visibility: hidden; } /* there the bubble has its place */
+.rival.past { color: #48180c; background: linear-gradient(#ffe88c, #ffc233 55%, #f2951c); box-shadow: 0 0 0 calc(var(--u) * .7) #7a2c10, 0 calc(var(--u) * 1.4) calc(var(--u) * 2.4) rgba(18, 3, 12, .6); }

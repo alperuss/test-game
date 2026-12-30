@@ -281,8 +281,15 @@
     const q = pose(s); S.draw(g, q.name, q.frame, X + q.x, gy - q.y, { look: Z });
   };
 
+  // the same words for the 3D picture, see words() in show.js: list of [text, x, y]
+  const words = (s, view) => {
+    if (!s.show || s.hint <= 0 || s.h.air || s.dead) return null; const x = view.x;
+    for (const o of s.things) { if (o.type !== s.show || o.gone || o.got || o.passed) continue; if (o.at - s.x > view.W * 2) break; const w = where(o, x) - x; if (Math.floor(where(o, x)) > Math.floor(x) && w <= view.W - view.hero + 30 && o.at - x < s.speed * (s.show === 'frog' ? 1.1 : 0.95)) return [[s.show === 'frog' ? 'Bekle!' : 'Kısa dokun!', Math.max(view.hero, 34), view.ground - 48]]; }
+    return null;
+  };
+
   const api = {
-    id: 'rope', share: 0.28, name: 'İp', metre: METRE, tune: 'ip', signs: false, layout, make, step, draw, bot, resume, clone, ready, key, tempts, where, lift, depth, pose, parts, head: s => s.h.y + 26, phrases: P,
+    id: 'rope', share: 0.28, name: 'İp', metre: METRE, tune: 'ip', signs: false, layout, make, step, draw, words, bot, resume, clone, ready, key, tempts, where, lift, line, depth, pose, parts, head: s => s.h.y + 26, phrases: P,
     tip: 'Kedi yaklaşınca dokun. İp en alttayken daha yükseğe uçarsın.',
     says: {
       kedi: ['Kedi yol vermez, kedidir.', 'İp tek kişilik. Kedi önce binmiş.', 'Kedi evine gidiyordu.', 'Ağı boşuna germedik.', 'İp ince, biliyorum. Hep inceydi.', 'Aşağısı da güzel, değil mi?'],

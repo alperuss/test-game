@@ -303,6 +303,8 @@
     hero(s, view, S, g, X, gy, h);
     if (s.hint && !s.dead) for (let i = s.next; i < s.things.length && s.things[i].at - s.x < s.speed; i++) { const o = s.things[i]; if (o.twin > i && !o.gone && !o.passed) { root.Pixels.text(g, 'Basılı tut!', Math.min(view.W - 34, sx(where(o, s.x + e)) + 14), gy - 42, { color: 'Y', align: 0, edge: 'k' }); break; } }
   };
+  // the same words for the 3D picture, see words() in show.js: list of [text, x, y]
+  const words = (s, view) => { if (s.hint && !s.dead) for (let i = s.next; i < s.things.length && s.things[i].at - s.x < s.speed; i++) { const o = s.things[i]; if (o.twin > i && !o.gone && !o.passed) return [['Basılı tut!', Math.min(view.W - 34, Math.floor(where(o, view.x)) - Math.floor(view.x) + view.hero + 14), view.ground - 42]]; } return null; };
   const hero = (s, view, S, g, X, gy, h) => {
     const Z = S.look('zipir', view.costume), y = gy - Math.round(h.y);
     if (s.dead) {
@@ -319,7 +321,7 @@
   };
 
   const api = {
-    id: 'balls', share: 0.28, name: 'Toplar', metre: METRE, tune: 'toplar', make, step, draw, bot, resume, clone, ready, key, tempts, onward, where, pose, head: s => s.h.y + 26, phrases: P,
+    id: 'balls', share: 0.28, name: 'Toplar', metre: METRE, tune: 'toplar', make, step, draw, words, bot, resume, clone, ready, key, tempts, onward, where, pose, head: s => s.h.y + 26, phrases: P,
     tip: 'Dokun, öteki topa atla. Basılı tut, daha uzağa.',
     says: {
       talas: ['Talaş yumuşak mı bari?', 'Topun üstü demiştik, altı değil.', 'Top yuvarlak. Söylemiştim.', 'Orada top yoktu. Baktım.', 'Yarın süpürürsün orayı.'],

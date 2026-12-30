@@ -48,7 +48,7 @@
   // ---- painter -------------------------------------------------------------
   // d holds one letter per pixel. at(x, y) moves the zero point, so a figure can be
   // painted around its foot point.
-  function Paper(w, h) { this.w = w; this.h = h; this.ox = 0; this.oy = 0; this.d = new Array(w * h).fill(''); }
+  function Paper(w, h) { if (!(w > 0)) w = 1; if (!(h > 0)) h = 1; /* a frame without a size */ this.w = w; this.h = h; this.ox = 0; this.oy = 0; this.d = new Array(w * h).fill(''); }
   Paper.prototype = {
     at(x, y) { this.ox = x; this.oy = y; return this; },
     get(x, y) { x = Math.floor(x + this.ox); y = Math.floor(y + this.oy); return x < 0 || y < 0 || x >= this.w || y >= this.h ? '' : this.d[y * this.w + x]; },
@@ -320,5 +320,5 @@
   // 4.250 as it is written in Turkish
   const number = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-  root.Pixels = { PAL, Paper, canvas, sprite, put, glyph, width, text, wrap, fit, number };
+  root.Pixels = { PAL, Paper, canvas, sprite, put, glyph, width, text, wrap, fit, measure, number };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

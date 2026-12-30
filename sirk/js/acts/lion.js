@@ -270,8 +270,13 @@
     half(true);
   };
 
+  // the same words for the 3D picture, see words() in show.js: list of [text, x, y, 1 = must stand clear of the edge]
+  const HINT = { gift: 'Basılı tut!', low: 'Kısa dokun!' }, words = (s, view) => {
+    if (!s.hint || s.dead) return null; const l = []; for (const o of s.things) { if (o.gone || o.got || o.passed || !HINT[o.type] || (s.h.air && o.type === 'low') || o.at - s.x >= s.speed * 0.95) continue; const X = Math.floor(where(o, view.x)) - Math.floor(view.x) + view.hero; if (X > -30 && X < view.W + 30) l.push([HINT[o.type], Math.min(X, view.W - 34), view.ground - (o.type === 'low' ? Math.round(middle(o, s)) + o.ry + 28 : bagAt(o, s) + 50)]); } return l;
+  };
+
   const api = {
-    id: 'lion', share: 0.2, name: 'Alevli çember', metre: 29, tune: 'mars', make, step, draw, bot, resume, clone, ready, key, tempts, holds: [0.08, 0.16, 0.28, 0.42, 0.64], where, middle, pose, hoop, head: s => s.h.y + (s.h.air ? 52 : 45), phrases: P,
+    id: 'lion', share: 0.2, name: 'Alevli çember', metre: 29, tune: 'mars', make, step, draw, words, bot, resume, clone, ready, key, tempts, holds: [0.08, 0.16, 0.28, 0.42, 0.64], where, middle, pose, hoop, head: s => s.h.y + (s.h.air ? 52 : 45), phrases: P,
     tip: 'Dokun, Minnoş atlasın. Basılı tut, daha yükseğe.',
     says: {
       cember: ['Sigortan var mıydı?', 'Çemberin ortası boştu, kenarı değil.', 'Çember sıcak derken şaka yapmıyorduk.', 'Minnoş köftesini yine de alır.', 'Provada da burada düşmüştün.', 'Bugünkü yanık kokusu sen misin?'],

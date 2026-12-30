@@ -313,10 +313,10 @@
   // ---- picture ---------------------------------------------------------------
   const layout = view => { if (view.upright) view.hero = Math.max(33, Math.round(view.W * 0.18)); };
   // Karamel stays behind: the picture leans back, so that one always sees where he is
-  const lean = (s, view) => Math.round(Math.max(0, Math.min(66, 24 - view.hero - (s.dead ? s.dead.d * (s.dead.d < -20 ? 1 : Math.max(0, 1 - s.dead.t * 3)) : horseAt(s)))));
+  const lean = (s, view) => Math.max(0, Math.min(66, 24 - view.hero - (s.dead ? s.dead.d * (s.dead.d < -20 ? 1 : Math.max(0, 1 - s.dead.t * 3)) : horseAt(s))));
   const draw = (s, view) => {
     const S = root.Sprites, C = root.Pixels.PAL, g = view.g, gy = view.ground, f8 = Math.floor(view.t * 9);
-    const e = s.dead || (s.done && s.x >= s.done.x) ? 0 : s.speed * view.ahead, X = view.hero + lean(s, view), ox = X - Math.floor(s.x + e), sx = w => Math.floor(w) + ox;
+    const e = s.dead || (s.done && s.x >= s.done.x) ? 0 : s.speed * view.ahead, X = view.hero + Math.round(lean(s, view)), ox = X - Math.floor(s.x + e), sx = w => Math.floor(w) + ox;
     const plat = sx(s.goal + 6); if (plat < view.W + 20) { S.draw(g, 'kursu', 0, plat, gy + 2); S.draw(g, 'bayrak', f8, plat + 52, gy - 11); }
     for (let i = 0; i < s.things.length; i++) {
       const o = s.things[i]; if (o.gone) continue; const px = sx(o.at); if (px < -40) continue; if (px > view.W + 40) { if (o.at - s.x > view.W * 2) break; continue; }
@@ -341,10 +341,20 @@
     if (!s.done && !view.calm) for (let i = 0; i < 4; i++) { const q = ((i * 53 + Math.floor(s.x * 1.6)) % (view.W + 60)); g.fillStyle = C[i % 2 ? 'C' : 's']; g.fillRect(view.W - q, gy - 8 - i * 13, 9 + i * 2, 1); } // wind
     if (view.blink) return;
     S.draw(g, a.name, a.frame, HX, gy - a.y, { look: K }); S.draw(g, b.name, b.frame, X, gy - b.y, { look: Z });
-    if (s.fly && s.hint && !s.done) { // the first throws: says what the finger can do
-      const f = s.fly, d = horseAt(s), away = d > 28 || d < -34, word = !f.open && (away || f.t < 0.4) && s.things[f.from].go !== 'uslu' ? 'Basılı tut!' : f.open && !away && f.t > 0.9 ? 'Şimdi bırak!' : '';
-      if (word) root.Pixels.text(g, word, Math.max(X, 34), Math.max((view.top || 0) + 44, gy - b.y - 58), { color: 'Y', align: 0, edge: 'k' });
-    }
+    for (const q of words(s, view)) root.Pixels.text(g, q[0], q[1], q[2], { color: 'Y', align: 0, edge: 'k' });
+  };
+  // the first throws: says what the finger can do. [text, x, y] in units of the screen, for both pictures
+  const NONE = [], words = (s, view) => {
+    if (!s.fly || !s.hint || s.done || s.dead || view.blink) return NONE;
+    const f = s.fly, d = horseAt(s), away = d > 28 || d < -34, word = !f.open && (away || f.t < 0.4) && s.things[f.from].go !== 'uslu' ? 'Basılı tut!' : f.open && !away && f.t > 0.9 ? 'Şimdi bırak!' : '';
+    return word ? [[word, Math.max(view.hero + Math.round(lean(s, view)), 34), Math.max((view.top || 0) + 44, view.ground - pose(s)[1].y - 58)]] : NONE;
+  };
+  /* For the 3D picture (uc/acts/horse.js), which moves smoothly between two pictures: where between them is Karamel? Only reads.
+     o.kind: 1 gallop, o.q strides since the last landing; 2 leap, o.k its speed as in LEAN; 0 neither */
+  const flow = (s, o) => {
+    const x = s.x + horseAt(s), f = s.fly; o.kind = 0; if (s.dead || (s.done && s.x >= s.done.x)) return o;
+    if (s.leap && x >= s.leap.m) { o.kind = 2; o.k = 1 - 2 * (x - s.leap.m) / (s.leap.b - s.leap.m); } else if (f && f.t < f.hops && f.t > HOP.from) { o.kind = 2; o.k = Math.cos(Math.PI * (((f.t - HOP.from) / HOP.each) % 1)) * 0.6; }
+    else if (!f && s.stay) return o; else if (!f && s.h.air) { o.kind = 2; o.k = s.h.vy / HEAVY.v0; } else { o.kind = 1; o.q = (x - s.gait) / STRIDE; } return o;
   };
   // The fall
   const broken = (s, name) => (name === 'engel' && s.dead.joke !== 0) || (name === 'saman' && s.dead.how === 'early');
@@ -378,7 +388,7 @@
   };
 
   const api = {
-    lean, id: 'horse', share: 0.52, name: 'At', metre: METRE, tune: 'at', layout, make, step, draw, bot, resume, clone, ready, key, tempts, where: o => o.at, horseAt, pose, place, head: s => rider(s) + BACK + 26, holds: [0.1, 0.2, 0.32, 0.6], phrases: P,
+    words, flow, hoof, mat, broken, KIND, LEAN, lean, id: 'horse', share: 0.52, name: 'At', metre: METRE, tune: 'at', layout, make, step, draw, bot, resume, clone, ready, key, tempts, where: o => o.at, horseAt, pose, place, head: s => rider(s) + BACK + 26, holds: [0.1, 0.2, 0.32, 0.6], phrases: P,
     tip: 'Dokun, Karamel atlasın. Havadayken basılı tut, süzül.',
     says: {
       engel: ['Engel sana değil, ata göreydi.', 'Karamel geçti. Sen niye kaldın?', 'O engel sabahtan beri orada.', 'Karamel düştüğünü akşam öğrenecek.'],

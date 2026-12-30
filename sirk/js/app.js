@@ -2,11 +2,14 @@
    Every screen is painted into one low resolution picture; the buttons on it are real ones
    (keyboard, screen readers) that lie invisibly on their painted places.
 
+   Two brushes paint the same screens: pixels, and the new look (js/look.js, `rich`) when the acts are shown in 3D. Behind the title
+   and the costumes there is then a living scene (uc/title.js), see `scene`.
+
    Order: 1 what is remembered   2 what Müdür says   3 pencil   4 screens and buttons
           5 running a show       6 the screens       7 back, keys, links, size   8 start */
 (function (root) {
   'use strict';
-  const X = root.Pixels, S = root.Sprites, Stage = root.Stage, Sound = root.Sound, Show = root.Show, Store = root.Store, Share = root.Share, Tour = root.Tour, Acts = root.Acts, P = X.PAL;
+  const X = root.Pixels, S = root.Sprites, Stage = root.Stage, Sound = root.Sound, Show = root.Show, Store = root.Store, Share = root.Share, Tour = root.Tour, Acts = root.Acts, P = X.PAL, L = root.Look, Pic = root.Picture;
   const doc = document, home = doc.getElementById('home'), num = X.number;
   const now = () => root.performance.now();
   const calm = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -103,17 +106,19 @@
   };
 
   // ==== 3 pencil ========================================================================
-  let g = null, W = 0, H = 0, css = 1, upright = true, top = 0, bot = 0, lef = 0, rig = 0;
+  let g = null, W = 0, H = 0, css = 1, upright = true, top = 0, bot = 0, lef = 0, rig = 0, rich = false, sharp = 1;
+  const wid = (t, s) => (rich ? L.width(t, s) : X.width(t, s)), wrap = (t, m, s) => (rich ? L.wrap(t, m, s) : X.wrap(t, m, s)), LINE = s => (rich ? (s > 1 ? 21 : 12.4) : s > 1 ? 18 : 11);
   const cv = doc.createElement('canvas'), fill = (c, x, y, w, h) => { g.fillStyle = P[c]; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   // a box with its corners taken off, `edge` around it
-  const box = (x, y, w, h, c, edge) => { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (edge) { fill(edge, x + 1, y, w - 2, h); fill(edge, x, y + 1, w, h - 2); x++; y++; w -= 2; h -= 2; } fill(c, x + 1, y, w - 2, h); fill(c, x, y + 1, w, h - 2); };
-  const write = (t, x, y, o) => X.text(g, t, x, y, o);
-  const para = (lines, x, y, o) => lines.forEach((l, i) => write(l, x, y + i * 11, o));
+  const box = (x, y, w, h, c, edge) => { if (rich) { L.round(x, y, w, h, 3.5); g.fillStyle = L.INK[c] || P[c]; g.fill(); if (edge) { g.lineWidth = 0.7; g.strokeStyle = 'rgba(70,24,20,.55)'; g.stroke(); } return; } x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (edge) { fill(edge, x + 1, y, w - 2, h); fill(edge, x, y + 1, w, h - 2); x++; y++; w -= 2; h -= 2; } fill(c, x + 1, y, w - 2, h); fill(c, x, y + 1, w, h - 2); };
+  const write = (t, x, y, o) => (rich ? L.text(g, t, x, y, o) : X.text(g, t, x, y, o));
+  const para = (lines, x, y, o) => lines.forEach((l, i) => write(l, x, y + i * LINE(1), o));
   const dither = (c, x, y, w, h) => { let q = dither[c]; if (!q) { const k = X.canvas(64, 64), d = k.getContext('2d'); d.fillStyle = P[c]; for (let j = 0; j < 64; j++) for (let i = j & 1; i < 64; i += 2) d.fillRect(i, j, 1, 1); q = dither[c] = k; } g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); for (let j = y - y % 64; j < y + h; j += 64) for (let i = x - x % 64; i < x + w; i += 64) g.drawImage(q, i, j); g.restore(); };
-  const poster = (x, y, w, h) => { box(x + 1, y + 2, w, h, 'k'); box(x, y, w, h, 'c', 'k'); fill('r', x + 3, y + 3, w - 6, 1); fill('r', x + 3, y + h - 4, w - 6, 1); fill('r', x + 3, y + 3, 1, h - 6); fill('r', x + w - 4, y + 3, 1, h - 6); };
+  const poster = (x, y, w, h) => { if (rich) { L.paper(x, y, w, h); return; } box(x + 1, y + 2, w, h, 'k'); box(x, y, w, h, 'c', 'k'); fill('r', x + 3, y + 3, w - 6, 1); fill('r', x + 3, y + h - 4, w - 6, 1); fill('r', x + 3, y + 3, 1, h - 6); fill('r', x + w - 4, y + 3, 1, h - 6); };
 
   const own = {}, sprite = (name, w, h, ax, ay, fn) => { own[name] = () => (own['$' + name] = own['$' + name] || X.sprite(w, h, ax, ay, fn)); };
-  const put = (name, x, y, flip) => { const s = own[name](); X.put(g, s, x, y, flip); return s; };
+  const ACTS = { lion: 1, balls: 1, rope: 1, horse: 1, trapeze: 1 };
+  const put = (name, x, y, flip) => { if (rich) { if (name === 'mini' || name === 'mini0') { L.mini(x + 0.5, y + 0.5, name === 'mini'); return null; } if (name === 'star' || name === 'star0') { L.star(x, y, name === 'star'); return null; } if (ACTS[name] && L.pic(name, x - 10.5, y - 10.5, 21, 21)) return null; if (L.sign(name, x, y)) return null; } const s = own[name](); X.put(g, s, x, y, flip); return s; };
   const starShape = (p, cx, cy, r, c) => { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.47 : r; pts.push([cx + Math.cos(a) * q, cy + Math.sin(a) * q]); } p.poly(pts, c); };
   sprite('star', 25, 25, 12, 12, p => { starShape(p, 12.5, 13, 11.4, 'y'); starShape(p, 11.6, 11.6, 6.5, 'Y'); for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) if (p.get(x, y) === 'y' && (x + y > 29 || y > 18)) p.set(x, y, 'o'); p.outline('k'); });
   sprite('star0', 25, 25, 12, 12, p => { starShape(p, 12.5, 13, 11.4, 'C'); p.outline('S'); });
@@ -172,14 +177,17 @@
   let cur = null, els = new Map(), raf = 0, painted = 0, insets = null, live = null, head = null, note = null, keyed = false;
   const GUARD = 0.24;
   const age = () => (now() - cur.t0) / 1000;
-  const wait = b => (b.after === undefined ? GUARD : b.after);
+  let dirty = true; const wait = b => (b.after === undefined ? GUARD : b.after);
   const build = () => {
     home.textContent = ''; home.style.cssText = ''; home.setAttribute('role', 'main');
     head = doc.createElement('h1'); head.className = 'sr'; live = doc.createElement('p'); live.className = 'sr'; live.setAttribute('aria-live', 'polite');
     insets = doc.createElement('div'); insets.id = 'insets'; home.append(cv, head, live, insets); cv.setAttribute('aria-hidden', 'true');
   };
+  let blank = false; // a frame that is hidden or has no size yet: nothing is painted, everything is laid out for a small phone until the size comes (sized)
   const measure = () => {
-    const m = X.fit(cv, home.clientWidth || root.innerWidth, home.clientHeight || root.innerHeight), q = root.getComputedStyle(insets), px = k => Math.ceil((parseFloat(q['padding' + k]) || 0) / m.css);
+    let w0 = home.clientWidth || root.innerWidth, h0 = home.clientHeight || root.innerHeight; const was = blank; blank = !(w0 > 1 && h0 > 1); if (blank) { w0 = 320; h0 = 568; } else if (was && cur) { cur.born = now(); dirty = true; }
+    rich = !!(L && L.on); doc.documentElement.classList.toggle('rich', rich); if (rich) L.load(); if (!rich && scene) curtainDown();
+    const m = (rich ? L : X).fit(cv, w0, h0); sharp = m.k || 1; const q = root.getComputedStyle(insets), px = k => Math.ceil((parseFloat(q['padding' + k]) || 0) / m.css);
     g = m.g; W = m.W; H = m.H; css = m.css; upright = m.upright; top = px('Top'); bot = px('Bottom'); lef = px('Left'); rig = px('Right');
   };
   // The big button has the same place on every screen, the second one is above it, small ones below.
@@ -204,12 +212,16 @@
     place(); const me = cur; cur.timers.push(root.setTimeout(() => { if (cur === me) live.textContent = def.say || ''; }, 60));
     if (def.start) def.start(me); music(); guard(); if (keyed) focusMain();
     if (name === 'title' || name === 'map' || (name === 'done' && arg.next !== undefined)) later(800, () => { const a = actOf(name === 'done' ? arg.next : goOn()); if (a) Show.prepare({ act: a.act, level: a.level, seed: a.seed }); }); // the next act is ready before it is asked for
-    if (!raf) raf = root.requestAnimationFrame(frame); paint();
+    if (name === 'duel') later(300, () => { const a = evening(arg.day).next(0); if (a) Show.prepare({ act: a.act, level: a.level, seed: a.seed }); });
+    if (def.over && Pic && Pic.tired) toast('Görüntü yavaştı, piksele geçtik. Kostümler sayfasında değişir.', 3.8);
+    if (!raf) raf = root.requestAnimationFrame(frame); paint(); me.born = now();
   };
-  const leave = () => { if (cur) { cur.timers.forEach(root.clearTimeout); if (cur.end) cur.end(); } cur = null; };
+  const leave = () => { if (cur) { cur.timers.forEach(root.clearTimeout); if (cur.end) cur.end(); } cur = null; if (scene) curtainDown(); };
   const later = (ms, fn) => { const me = cur; me.timers.push(root.setTimeout(() => { if (cur === me) fn(); }, ms)); };
-  const hide = () => { leave(); for (const e of els.values()) e.remove(); els.clear(); home.className = 'play'; live.textContent = ''; if (g) g.clearRect(0, 0, W, H); };
+  const hide = () => { leave(); if (g) g.setTransform(1, 0, 0, 1, 0, 0); for (const e of els.values()) e.remove(); els.clear(); home.className = 'play'; live.textContent = ''; if (g) g.clearRect(0, 0, cv.width, cv.height); };
   const refresh = () => { if (cur) { place(); paint(); } };
+  const relook = () => { if (!cur) return; measure(); refresh(); }; // the other brush, on the spot
+  if (L) L.onChange = () => { if (rich && cur) refresh(); };
   const focusMain = () => { const e = els.get('main'); if (e) e.focus({ preventScroll: true }); };
   const music = () => { const t = cur && cur.tune; if (t && music.on !== t) { music.on = t; Sound.tune(t, { rate: 1 }); } };
 
@@ -225,24 +237,25 @@
   };
   // Who still hammers when the result comes up did not choose to leave it: in its first seconds only a touch after a short rest counts.
   let beatAt = -1e9, beatGap = 1e9; const rash = b => cur.over && cur.name !== 'pause' && (b.id !== 'main' || cur.name === 'done') && age() < 3 && beatGap < 450;
-  root.addEventListener('pointerdown', () => { beatGap = now() - beatAt; beatAt = now(); }, true);
+  const came = ev => { const t = now(), late = t - ev.timeStamp; return late > 0 && late < 1200 ? ev.timeStamp : t; }; // when the finger really came down: a busy phone tells it late
+  root.addEventListener('pointerdown', ev => { const t = came(ev); beatGap = t - beatAt; beatAt = t; }, true);
   const wire = (e, b) => {
-    e.className = 'hit'; if (!b.href) e.type = 'button'; const mine = cur; let at = 0;
-    let id = null, did = -1e9;
-    e.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse' && ev.button) return; at = now(); e.down = true; id = ev.pointerId; });
-    for (const n of ['pointercancel', 'pointerleave']) e.addEventListener(n, () => { e.down = false; });
+    e.className = 'hit'; if (!b.href) e.type = 'button'; const mine = cur, early = (b, t) => (t - Math.max(mine.t0, mine.born || 0)) / 1000 < wait(b); let at = 0; // born: when the page was painted
+    let id = null, did = -1e9, up = -1e9; // did: when it was done, up: when the finger was lifted (a busy phone brings the click of the same touch late)
+    e.addEventListener('pointerdown', ev => { if (ev.pointerType === 'mouse' && ev.button) return; at = came(ev); e.down = dirty = true; id = ev.pointerId; });
+    for (const n of ['pointercancel', 'pointerleave']) e.addEventListener(n, () => { e.down = false; dirty = true; });
     // A phone makes no click while another finger rests on the glass or when the thumb slips a little:
     // the lifted finger counts. What needs a real click (links, share sheet, clipboard) keeps it.
     e.addEventListener('pointerup', ev => {
-      const was = e.down; e.down = false; if (!was || ev.pointerType === 'mouse' || ev.pointerId !== id || e.b.href || e.b.click) return;
+      const was = e.down; e.down = false; dirty = true; if (!was || ev.pointerType === 'mouse' || ev.pointerId !== id || e.b.href || e.b.click) return;
       const r = e.getBoundingClientRect(); if (ev.clientX < r.left - 10 || ev.clientX > r.right + 10 || ev.clientY < r.top - 10 || ev.clientY > r.bottom + 10) return;
-      did = now(); fire(at);
+      did = now(); up = ev.timeStamp; fire(at);
     });
-    const fire = t => { const b = e.b; if (cur !== mine || (t - mine.t0) / 1000 < wait(b) || rash(b)) return; Sound.wake(true); if (!b.quiet) play('tik'); b.act(); };
+    const fire = t => { const b = e.b; if (cur !== mine || early(b, t) || rash(b)) return; Sound.wake(true); if (!b.quiet) play('tik'); b.act(); };
     e.addEventListener('click', ev => {
-      const b = e.b, t = ev.detail === 0 || !at ? now() : at; e.down = false; if (ev.detail && now() - did < 700) { ev.preventDefault(); return; } // done already when the finger was lifted
+      const b = e.b, t = ev.detail === 0 ? now() : at || ev.timeStamp; /* on a busy phone the click of a touch on the page before may land here: it is as old as that touch */ e.down = false; dirty = true; if (ev.detail && (now() - did < 700 || Math.abs(ev.timeStamp - up) < 300)) { ev.preventDefault(); return; } // done already when the finger was lifted
       // a finger that came down before the button was there did not mean it
-      if (cur !== mine || (t - mine.t0) / 1000 < wait(b) || (ev.detail && rash(b))) { ev.preventDefault(); return; }
+      if (cur !== mine || early(b, t) || (ev.detail && rash(b))) { ev.preventDefault(); return; }
       if (b.href) return; Sound.wake(true); if (!b.quiet) play('tik'); b.act();
     });
   };
@@ -255,27 +268,50 @@
   // ---- painting
   const frame = t => {
     raf = root.requestAnimationFrame(frame); if (!cur) { if (sign.on && sign.t > 0) paintSign(); else { root.cancelAnimationFrame(raf); raf = 0; } return; }
-    if (t - painted < 30) return; painted = t; paint();
+    if (blank) return; if (L && rich !== L.on) relook(); if (rich) scenery(t); if (t - painted < 30) return;
+    if (rich && !dirty && !note && age() > (cur.alive || 1.9) && age() - drawnAt < 60) return; // nothing moves any more: the canvas stays as it is
+    painted = t; paint();
   };
   const paint = () => {
-    if (!cur) return; const t = age(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    if (!cur || blank) return; const t = age(); dirty = false; drawnAt = t; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); if (rich) { L.use(g, sharp); L.begin(); }
     cur.paint(t); for (const b of cur.buttons) if (!b.field) button(b, els.get(b.id), t);
-    if (note) { const q = (now() - note.t0) / 1000; if (q > note.len) note = null; else { const l = X.wrap(note.text, W - 40), w = Math.max.apply(null, l.map(s => X.width(s))) + 14, y = top + 30 - Math.round(Math.max(0, 0.12 - q) * 200); box((W - w) / 2, y, w, l.length * 11 + 9, 'y', 'k'); para(l, W / 2, y + 6, { color: 'k', align: 0 }); } }
-    if (!cur.over && !calm() && t < 0.26) iris(t / 0.26);
+    if (note) { const q = (now() - note.t0) / 1000; if (q > note.len) note = null; else { const l = wrap(note.text, W - 40), w = Math.max.apply(null, l.map(s => wid(s))) + 14, y = top + 30 - Math.round(Math.max(0, 0.12 - q) * 200); if (rich) L.key((W - w) / 2, y, w, l.length * LINE(1) + 11, 'main'); else box((W - w) / 2, y, w, l.length * 11 + 9, 'y', 'k'); para(l, W / 2, y + 6, { color: 'k', align: 0 }); } }
+    if (!cur.over && !rich && !calm() && t < 0.26) iris(t / 0.26);
   };
   const iris = q => { const r = q * q * Math.hypot(W, H) * 0.6, cy = H * 0.45; g.fillStyle = P.k; for (let y = 0; y < H; y++) { const d = y - cy, h = r * r - d * d, x = h > 0 ? Math.floor(Math.sqrt(h)) : -1; if (x < 0) g.fillRect(0, y, W, 1); else { g.fillRect(0, y, W / 2 - x, 1); g.fillRect(W / 2 + x, y, W, 1); } } };
+  let drawnAt = 0;
   const LOOK = { main: ['y', 'Y', 'o', 'k', 'B'], second: ['r', 'p', 'R', 'w', 'Y'], small: ['g', 'm', 't', 'w', 'c'], icon: ['g', 'm', 't', 'w', 'c'] };
   const button = (b, e, t) => {
-    if (b.draw) { b.draw(b, e, t); return; }
+    if (b.draw) { b.draw(b, e, t); return; } if (rich) { richButton(b, e, t); return; }
     const k = LOOK[b.kind || 'small'], late = b.after === undefined ? 0 : Math.max(0, 1 - t / Math.max(0.01, wait(b))), y = b.y + Math.round(late * late * (H - b.y + 4)), dn = e && e.down && !late ? 2 : 0;
     if (y >= H) return;
     box(b.x, y + 2, b.w, b.h, 'k'); box(b.x, y + dn, b.w, b.h - 1, k[0], 'k'); fill(k[1], b.x + 2, y + dn + 1, b.w - 4, 1); fill(k[2], b.x + 1, y + dn + b.h - 5, b.w - 2, 3); fill(k[2], b.x + 2, y + dn + b.h - 2 - 1, b.w - 4, 1);
     const cx = b.x + b.w / 2, my = y + dn;
     if (b.icon) { put(b.icon, cx, my + (b.h - 4) / 2); return; }
-    const big = b.kind !== 'small' && b.h > 32 && X.width(b.label, 2) <= b.w - 6 ? 2 : 1, h = 7 * big + (b.sub ? 9 + big * 2 : 0), ty = my + Math.floor((b.h - 3 - h) / 2);
-    if (b.stars && b.w > 64) { const q = String(b.stars), w = X.width(b.label) + 14 + X.width(q), x = Math.round(cx - w / 2); write(b.label, x, ty, { color: k[3] }); put('mini', x + X.width(b.label) + 8, ty + 3); write(q, x + w, ty, { color: k[4], align: 1 }); return; }
+    const big = b.kind !== 'small' && b.h > 32 && wid(b.label, 2) <= b.w - 6 ? 2 : 1, h = 7 * big + (b.sub ? 9 + big * 2 : 0), ty = my + Math.floor((b.h - 3 - h) / 2);
+    if (b.stars && b.w > 64) { const q = String(b.stars), w = wid(b.label) + 14 + wid(q), x = Math.round(cx - w / 2); write(b.label, x, ty, { color: k[3] }); put('mini', x + wid(b.label) + 8, ty + 3); write(q, x + w, ty, { color: k[4], align: 1 }); return; }
     write(b.label, cx, ty, { color: k[3], size: big, align: 0 });
     if (b.sub) write(b.sub, cx, ty + 7 * big + 2 + big * 2, { color: k[4], align: 0 });
+  };
+  const richButton = (b, e, t) => {
+    const kind = b.kind || 'small', late = b.after === undefined ? 0 : Math.max(0, 1 - t / Math.max(0.01, wait(b))), y = b.y + late * late * (H - b.y + 8); if (y >= H + 4) return; const c = L.face(kind), my = y + L.key(b.x, y, b.w, b.h, kind, e && e.down && !late), cx = b.x + b.w / 2, h = b.h - Math.min(4, b.h * 0.12), at = (text, k, s, col, x, al) => write(text, x === undefined ? cx : x, my + h * k - 3.5 * s, { color: col, size: s, align: al || 0 });
+    if (b.icon) { L.sign(b.icon, cx, my + h / 2, c[5]); return; }
+    if (b.stars && b.w > 64) { const q = String(b.stars), w = wid(b.label) + 13 + wid(q), x = cx - w / 2; write(b.label, x, my + h / 2 - 3.5, { color: c[5] }); L.mini(x + wid(b.label) + 7, my + h / 2, true); write(q, x + w, my + h / 2 - 3.5, { color: c[6], align: 1 }); return; }
+    if (kind === 'small' && b.h < 28 || b.h <= 25) { at(b.label, 0.5, wid(b.label) > b.w - 6 ? 0.86 : 1, c[5]); return; }
+    let s = b.sub ? Math.min(1.6, b.h * 0.05) : 1.9; while (s > 1 && wid(b.label, s) > b.w - 16) s -= 0.1; at(b.label, b.sub ? 0.37 : 0.52, s, c[5]); if (b.sub) at(b.sub, b.h < 30 ? 0.78 : 0.76, Math.min(b.h < 30 ? 0.92 : 1, (b.w - 12) / wid(b.sub)), c[6]);
+  };
+  // the setting: three dimensions or pixels, at once, wherever one is
+  const pictureButton = () => Object.assign({ id: 'picture', kind: rich ? 'small' : 'second', label: 'Görüntü: ' + (Pic.mode === '3b' ? '3 boyutlu' : 'Piksel'), act: () => { Pic.mode = Pic.mode === '3b' ? 'piksel' : '3b'; relook(); } });
+
+  // ---- the living scene behind the title and the costumes (3D only). A screen says scene: { id, state, view, set(v), costume() }
+  let scene = null; const stage = { x: 0, lean: 0, shake: 0, ahead: 0, blink: false, curtain: 1, left: 0 };
+  const soft = q => (q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q));
+  const curtainDown = () => { scene = null; if (Pic) { Pic.hurry = false; if (Show.peek().phase === 'off') Pic.end(); } };
+  const scenery = () => {
+    const q = cur.scene; if (!q) return; if (Show.peek().phase !== 'off' || !home.clientWidth) { scene = null; return; } /* a show that somebody opened past the menus */ if (scene && scene.lost) return; const v = stage;
+    if (!scene) { if (!Pic.can(q.id)) { if (!q.asked) { q.asked = true; Pic.want(q.id); Pic.hurry = true; } return; } Pic.hurry = false; q.set(v); v.phase = 'title'; v.act = q.id; v.calm = calm(); v.wide = home.clientWidth; v.high = home.clientHeight; Pic.attach(home); scene = { t0: now(), state: { x: 0, speed: 0, goal: 1e6, metre: 20 } }; if (!Pic.begin(q.id, scene.state, { town: q.town, costume: v.costume, view: v })) { scene.lost = true; return; } }
+    const t = (now() - scene.t0) / 1000; q.set(v); v.calm = calm(); v.wide = home.clientWidth; v.high = home.clientHeight; v.t = t; v.t0 = Math.max(0, t - 0.3); v.curtain = 1 - soft((t - 0.12) / (v.calm ? 0.3 : 0.9)); v.beat = Sound.beat ? Sound.beat() : undefined; if (q.cues) q.cues(v.t0);
+    const seen = Pic.draw(scene.state, v); if (!!scene.seen !== !!seen) { scene.seen = seen; dirty = true; }
   };
   const toast = (text, len) => { note = { text, t0: now(), len: len || 2.6 }; live.textContent = text; };
 
@@ -321,37 +357,42 @@
       : res.points > r.before && r.before ? say([SAYS.record]) : r.before && res.points > r.before * 0.85 ? say([SAYS.close]) : Math.random() < 0.6 ? lostLine(res.diedIn, res.diedBy, 99, 99) : say([SAYS.endless]);
     r.timer = root.setTimeout(() => { if (run === r && !cur) show(r.kind === 'endless' ? 'end' : res.done ? 'done' : 'lost', r); }, res.done ? 420 : r.kind === 'endless' ? 380 : 120);
   };
-  const quit = () => { const r = run; run = null; sign.on = false; if (r) root.clearTimeout(r.timer); return r; };
+  const quit = () => { const r = run; run = null; sign.on = false; if (plate) plate.hidden = true; if (r) root.clearTimeout(r.timer); return r; };
 
   // The friend one is chasing, on a small board under the metres.
   const rivals = r => {
-    if (r.kind !== 'endless') { sign.on = false; return; }
+    if (plate && (r.kind !== 'endless' || !rich)) plate.hidden = true; if (r.kind !== 'endless') { sign.on = false; return; }
     const list = r.list || (r.list = Share.of(r.day).f.slice().reverse()), p = Show.peek().points || 0; if (!list.length) return;
     const i = list.findIndex(q => q.p > p), k = i < 0 ? list.length : i;
     if (k !== r.passed) { sign.gone = r.passed !== undefined && k > r.passed ? list[k - 1].n : ''; sign.t = sign.gone ? 1.6 : 0; sign.t0 = now(); if (sign.gone) play('trick'); r.passed = k; }
     sign.on = true; sign.who = i < 0 ? null : list[i]; measure(); paintSign(); if (!raf && sign.t > 0) raf = root.requestAnimationFrame(frame);
   };
+  let plate = null; // in the new look the board is an element of its own, so that no canvas lies over the act
+  const richSign = past => { if (!plate) { plate = doc.createElement('div'); plate.className = 'rival'; plate.setAttribute('aria-hidden', 'true'); home.appendChild(plate); } const t = past ? sign.gone + ' geçildi!' : sign.who ? sign.who.n + ' ' + num(sign.who.p) : 'Önünde kimse yok'; if (plate.textContent !== t) plate.textContent = t; plate.classList.toggle('past', past);
+    const q = Show.peek(), w = home.clientWidth, h = home.clientHeight, m = Math.max(q.view ? q.view.unit : 0, Math.min(w, h) / (w < h ? 215 : 205)); plate.style.setProperty('--u', m + 'px'); plate.classList.toggle('dik', w < h); plate.classList.toggle('dar', w < h && w / m < 180); plate.classList.toggle('havada', w >= h && !!(root.Acts[q.act] || {}).airy); plate.hidden = false; };
   const paintSign = () => {
-    if (cur) return; const past = (now() - sign.t0) / 1000 < sign.t; if (!past) sign.t = 0; g.clearRect(0, 0, W, H);
-    const text = past ? sign.gone + ' geçildi!' : sign.who ? sign.who.n + ' ' + num(sign.who.p) : 'Önünde kimse yok', w = X.width(text) + 10, x = W - rig - w - 4, y = top + (upright ? 40 : 30);
+    if (cur) return; if (rich) { const p = (now() - sign.t0) / 1000 < sign.t; if (!p) sign.t = 0; richSign(p); return; } const past = (now() - sign.t0) / 1000 < sign.t; if (!past) sign.t = 0; g.clearRect(0, 0, W, H);
+    const text = past ? sign.gone + ' geçildi!' : sign.who ? sign.who.n + ' ' + num(sign.who.p) : 'Önünde kimse yok', w = wid(text) + 10, x = W - rig - w - 4, y = top + (upright ? 40 : 30);
     fill('b', x + 5, y - 6, 1, 6); fill('b', x + w - 6, y - 6, 1, 6); box(x, y, w, 14, past ? 'y' : 'S', 'k'); fill(past ? 'Y' : 's', x + 2, y + 1, w - 4, 1); write(text, x + 5, y + 4, { color: past ? 'k' : 'w' });
   };
 
   // ==== 6 the screens ==============================================================================
   // Parts of a poster. size(w) gives the height, draw(x, y, w, t); the ones with the highest rank go first when it is tight.
   const part = {
-    text: (str, o) => { o = o || {}; let l = []; return { rank: o.rank || 0, col: o.col, size: w => { l = X.wrap(str, w, o.size); return l.length * (o.size > 1 ? 18 : 11) - 3; }, draw: (x, y, w) => l.forEach((s, i) => write(s, x + w / 2, y + i * (o.size > 1 ? 18 : 11), { color: o.color || 'k', size: o.size, align: 0 })) }; },
+    text: (str, o) => { o = o || {}; let l = [], z = o.size; return { rank: o.rank || 0, col: o.col, size: w => { l = wrap(str, w, o.size); z = o.size; if (rich && l.length > 1) { /* a little smaller on one line, else lines of about the same length */ const one = wid(str, o.size), m = w - (o.size > 1 ? 7 : 0); if (one * 0.8 <= m) { l = [str]; z = (o.size || 1) * m / one; } else for (let m = w - 5, q; m > w * 0.55 && (q = wrap(str, m, o.size)).length === l.length; m -= 5) l = q; } return l.length * LINE(o.size) - 3; }, draw: (x, y, w) => l.forEach((s, i) => write(s, x + w / 2, y + i * LINE(o.size), { color: o.color || 'k', size: z, align: 0 })) }; },
     points: (p, size) => ({ rank: 0, size: () => 7 * size, draw: (x, y, w, t) => write(num(calm() ? p : Math.round(p * Math.min(1, t / 0.4) / 10) * 10), x + w / 2, y, { color: 'r', size, align: 0 }) }),
     stars: (had, got) => ({ rank: 0, size: () => 25, draw: (x, y, w, t) => [1, 2, 4].forEach((bit, i) => {
       const cx = Math.round(x + w / 2 + (i - 1) * 32), cy = y + 12 + (i === 1 ? -1 : 1), q = calm() ? 1 : clamp((t - 0.12 - i * 0.15) / 0.16, 0, 1); put('star0', cx, cy);
+      if (rich) { const r = i === 1 ? 13 : 11.5; if (got & bit) { const u = calm() ? 1 : clamp((t - 0.12 - i * 0.15) / 0.34, 0, 1); if (u > 0) { L.star(cx, cy, true, r, u < 1 ? 1 + (1 - u) * 1.6 * Math.cos(u * 4.4) : 1); const d = t - 0.3 - i * 0.15; if (d > 0 && d < 0.5 && !calm()) for (let k = 0; k < 9; k++) { const a = k * 0.698 + 0.3, e = 12 + d * 34; L.star(cx + Math.cos(a) * e, cy + Math.sin(a) * e, true, 3.6, 0.9 * (1 - d * 2)); } } } else if (had & bit) L.star(cx, cy, true, r); return; }
       if (got & bit) { if (q > 0) { put('star', cx, Math.round(cy - (1 - q * q) * 34)); if (q >= 1 && t < 0.75 + i * 0.15 && !calm()) for (let k = 0; k < 8; k++) { const a = k * 0.785 + 0.4, d = 11 + (t - 0.28 - i * 0.15) * 42; if (d < 24) fill(k & 1 ? 'o' : 'y', cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2, 2); } } } else if (had & bit) put('star', cx, cy);
     }) }),
-    boss: (str, who) => { let l = []; return { rank: 1, col: 1, size: w => { l = X.wrap(str, w - 42); return Math.max(33, l.length * 11 + 8); }, draw: (x, y, w, t) => {
-      const h = l.length * 11 + 7, H0 = Math.max(33, h + 1), bw = Math.max.apply(null, l.map(s => X.width(s))) + 12; S.draw(g, who || 'mudur', t < 1.6 && Math.floor(t * 7) % 2 ? 1 : 0, x + 12, y + H0); const by = y + Math.max(0, Math.floor((H0 - h) / 2) - 2);
+    boss: (str, who) => { let l = []; return { rank: 1, col: 1, size: w => { l = wrap(str, w - 44); return rich ? Math.max(37, l.length * 12.4 + 11) : Math.max(33, l.length * 11 + 8); }, draw: (x, y, w, t) => {
+      if (rich) { const h = l.length * 12.4 + 9, H1 = Math.max(37, h + 2), bw = Math.max.apply(null, l.map(s => wid(s))) + 14, f = t < 1.6 && Math.floor(t * 7) % 2 ? 1 : 0, b1 = y + (H1 - h) / 2 - 1; if (!L.pic((who || 'mudur') + f, x - 1, y + H1 - 37, 31, 37.3)) { g.imageSmoothingEnabled = false; S.draw(g, who || 'mudur', f, x + 12, Math.round(y + H1)); g.imageSmoothingEnabled = true; } L.bubble(x + 32, b1, bw, h, x + 27, b1 + h * 0.5); l.forEach((s, i) => write(s, x + 39, b1 + 5.4 + i * 12.4, { color: 'k' })); return; }
+      const h = l.length * 11 + 7, H0 = Math.max(33, h + 1), bw = Math.max.apply(null, l.map(s => wid(s))) + 12; S.draw(g, who || 'mudur', t < 1.6 && Math.floor(t * 7) % 2 ? 1 : 0, x + 12, y + H0); const by = y + Math.max(0, Math.floor((H0 - h) / 2) - 2);
       box(x + 29, by, bw, h, 'w', 'k'); fill('k', x + 26, by + h - 9, 4, 1); fill('k', x + 27, by + h - 6, 3, 1); fill('w', x + 27, by + h - 8, 4, 2); para(l, x + 35, by + 5, { color: 'k' }); } }; },
-    bar: (q, mark) => ({ rank: 2, size: () => 7, draw: (x, y, w, t) => { const m = Math.round(w * 0.08), full = w - 2 * m, v = clamp(q, 0, 1) * (calm() ? 1 : Math.min(1, t / 0.5)); box(x + m, y, full, 7, 'C', 'k'); fill(q >= 1 ? 'l' : 'o', x + m + 1, y + 1, (full - 2) * v, 5); fill('y', x + m + 1, y + 1, (full - 2) * v, 1); if (mark) fill('k', x + m + full - 2, y - 2, 2, 11); } }),
-    icons: (list, at) => ({ rank: 2.5, size: () => 20, draw: (x, y, w) => { const n = list.length, gap = Math.min(24, Math.floor(w / n)), x0 = Math.round(x + w / 2 - gap * (n - 1) / 2); list.forEach((a, i) => { const cx = x0 + i * gap; put(a, cx, y + 10); if (i > at) dither('c', cx - 10, y, 20, 20); if (i === at) { fill('r', cx - 8, y + 19, 17, 2); } }); } }),
-    table: (rows, max) => { let l = rows; const me = rows.findIndex(r => r.me), from = rows.length <= max ? 0 : clamp(me - Math.floor(max / 2), 0, rows.length - max); l = rows.slice(from, from + max); if (from) l = [rows[0]].concat(l.slice(1)); return { rank: 0, size: () => l.length * 12, draw: (x, y, w) => l.forEach((r, i) => { const y0 = y + i * 12; if (r.me) box(x, y0 - 2, w, 12, 'y'); write(r.place + '.', x + 4, y0, { color: 'S' }); let n = r.n; while (X.width(n) > w - 30 - X.width(num(r.p))) n = Array.from(n).slice(0, -1).join(''); write(n, x + 18, y0, { color: 'k' }); write(num(r.p), x + w - 4, y0, { color: 'r', align: 1 }); }) }; }
+    bar: (q, mark) => ({ rank: 2, size: () => 7, draw: (x, y, w, t) => { if (rich) { const m = w * 0.08, v = clamp(q, 0, 1) * (calm() ? 1 : Math.min(1, t / 0.5)); L.round(x + m, y, w - 2 * m, 7, 3.5); g.fillStyle = '#cda872'; g.fill(); g.strokeStyle = '#8a5a2a'; g.lineWidth = 0.6; g.stroke(); if (v > 0.02) { L.round(x + m + 0.9, y + 0.9, Math.max(5.2, (w - 2 * m - 1.8) * v), 5.2, 2.6); g.fillStyle = L.down(y, 7, '#ffe98c', q >= 1 ? '#8fce3a' : '#ffb52e', q >= 1 ? '#4a9a24' : '#e2641a'); g.fill(); } if (mark) L.star(x + w - m, y + 3.5, true, 6.4); return; } const m = Math.round(w * 0.08), full = w - 2 * m, v = clamp(q, 0, 1) * (calm() ? 1 : Math.min(1, t / 0.5)); box(x + m, y, full, 7, 'C', 'k'); fill(q >= 1 ? 'l' : 'o', x + m + 1, y + 1, (full - 2) * v, 5); fill('y', x + m + 1, y + 1, (full - 2) * v, 1); if (mark) fill('k', x + m + full - 2, y - 2, 2, 11); } }),
+    icons: (list, at) => ({ rank: 2.5, size: () => 20, draw: (x, y, w) => { const n = list.length, gap = Math.min(24, Math.floor(w / n)), x0 = Math.round(x + w / 2 - gap * (n - 1) / 2); list.forEach((a, i) => { const cx = x0 + i * gap; if (rich) g.globalAlpha = i > at ? 0.34 : 1; put(a, cx, y + 10); if (rich) { g.globalAlpha = 1; if (i === at) { L.round(cx - 7, y + 20.5, 14, 1.8, 0.9); g.fillStyle = L.INK.r; g.fill(); } return; } if (i > at) dither('c', cx - 10, y, 20, 20); if (i === at) { fill('r', cx - 8, y + 19, 17, 2); } }); } }),
+    table: (rows, max) => { let l = rows; const me = rows.findIndex(r => r.me), from = rows.length <= max ? 0 : clamp(me - Math.floor(max / 2), 0, rows.length - max); l = rows.slice(from, from + max); if (from) l = [rows[0]].concat(l.slice(1)); return { rank: 0, size: () => l.length * 12, draw: (x, y, w) => l.forEach((r, i) => { const y0 = y + i * 12; if (r.me) box(x, y0 - 2, w, 12, 'y'); write(r.place + '.', x + 5, y0, { color: 'S' }); let n = r.n; const room = w - 30 - wid(num(r.p)), z = rich ? clamp(room / wid(n), 0.8, 1) : 1; while (wid(n) * z > room + 0.01) n = Array.from(n).slice(0, -1).join(''); write(n, x + 18, y0, z < 1 ? { color: 'k', size: z } : { color: 'k' }); write(num(r.p), x + w - 4, y0, { color: 'r', align: 1 }); }) }; }
   };
   // Lays the parts into a poster no taller than `a.h`; two columns when there is room. Returns a painter.
   const compose = (a, parts) => {
@@ -364,13 +405,13 @@
     const spare = Math.max(0, a.h - 2 * pad - tall), most = Math.max.apply(null, cols.map(c => c.length)), gap = 3 + Math.min(7, Math.floor(spare / Math.max(1, most))), h = Math.min(a.h, tall + 2 * pad + (gap - 3) * (most - 1)), put0 = [];
     const y0 = a.y + Math.floor((a.h - h) * (a.mid ? 0.4 : 0));
     cols.forEach((c, k) => { const sum = hs[k].reduce((s, v) => s + v, 0) + gap * (c.length - 1); let y = y0 + Math.max(pad, two ? Math.floor((h - sum) / 2) : pad); c.forEach((p, i) => { p.at = { x: a.x + pad + k * (cw + 8), y, w: cw, h: hs[k][i] }; put0.push(p); y += hs[k][i] + gap; }); });
-    return { x: a.x, y: y0, w: a.w, h, draw: t => { poster(a.x, y0, a.w, h); for (const p of put0) p.draw(p.at.x, p.at.y, p.at.w, t); } };
+    return { x: a.x, y: y0, w: a.w, h, draw: t => { if (rich && !calm() && t < 0.22) { g.save(); const u = 1 - t / 0.22; g.translate(0, -u * u * 16); poster(a.x, y0, a.w, h); for (const p of put0) p.draw(p.at.x, p.at.y, p.at.w, t); g.restore(); return; } poster(a.x, y0, a.w, h); for (const p of put0) p.draw(p.at.x, p.at.y, p.at.w, t); } };
   };
   const groundY = () => (upright ? H - Math.max(66, Math.round(H * 0.25)) : H - 30);
   const area = tall => { const y = top + (upright ? 30 : 5), a = slot(tall === 'B' ? 'B' : 'A'), x = lef + (upright ? 6 : 32); return { x, y, w: upright ? W - 12 : tall ? a.x - x - 8 : W - rig - 34 - x, h: (upright ? (tall ? a.y - 5 : groundY() - 58) : tall ? H - Math.max(5, bot) : groundY() - 58) - y }; };
   // A strip of curtain covers what the show had written up there; the poster hangs from it.
-  const plain = () => { fill('n', 0, 0, W, H); for (let x = -8; x < W; x += 20) fill('t', x, 0, 10, H); dither('n', 0, 0, W, H); };
-  const behind = () => { if (Show.peek().phase === 'off') plain(); const h = top + 55; for (let x = 0; x < W; x++) { const k = x % 12, e = h - Math.round(3.4 * Math.abs(Math.sin((x + 6) / 12 * Math.PI))); g.fillStyle = P[k < 2 ? 'R' : k < 8 ? 'r' : k < 10 ? 'R' : 'B']; g.fillRect(x, 0, 1, e); g.fillStyle = P.y; g.fillRect(x, e, 1, 2); g.fillStyle = P.k; g.fillRect(x, e + 2, 1, 1); } };
+  const plain = () => { if (rich) { L.velvet(W, H); return; } fill('n', 0, 0, W, H); for (let x = -8; x < W; x += 20) fill('t', x, 0, 10, H); dither('n', 0, 0, W, H); };
+  const behind = () => { if (Show.peek().phase === 'off') plain(); if (rich) { L.dim(W, H, 0.34); L.valance(W, top + (upright ? 25 : 17)); return; } const h = top + 55; for (let x = 0; x < W; x++) { const k = x % 12, e = h - Math.round(3.4 * Math.abs(Math.sin((x + 6) / 12 * Math.PI))); g.fillStyle = P[k < 2 ? 'R' : k < 8 ? 'r' : k < 10 ? 'R' : 'B']; g.fillRect(x, 0, 1, e); g.fillStyle = P.y; g.fillRect(x, e, 1, 2); g.fillStyle = P.k; g.fillRect(x, e + 2, 1, 1); } };
   const costumePart = r => {
     if (r.fresh) return { rank: 0, size: () => 27, draw: () => {} , id: 'fresh' };
     const c = nextCostume(); if (!c) return null; const line = c.name + ' kostümüne ' + num(c.left) + ' puan kaldı', a = part.text(line, { color: 'b' }), b = part.bar(c.part);
@@ -408,8 +449,11 @@
     title: () => {
       const fresh = !Store.get('played', 0), v = { phase: 'title', x: 0, ahead: 0, left: 0, blink: false, state: { x: 0, speed: 0, goal: 1000, metre: 20, things: [], events: [] } }; let cue = -1, n = goOn(), day = Share.today(), duel = Share.latest();
       const rec = Share.of(day), best = amount('best'), rival = rec.f.filter(p => !rec.mine || p.p > rec.mine.p).pop();
-      const setup = () => { Object.assign(v, { g, W, H, top, upright, scale: css * (root.devicePixelRatio || 1), costume: costume(), calm: calm(), t: 0 }); v.ground = upright ? slot(fresh ? 'A' : 'B').y - (H > 330 ? 26 : 12) : H - 30; v.sky = v.ground; v.cx = Math.round((upright ? W : slot('A').x) / 2); v.hero = v.cx; Stage.setup({ act: 'baslik', town: townOf(Math.min(COUNT - 1, n)), level: 1 }); Stage.resize(v); };
+      const setup = () => { Object.assign(v, { g, W, H, top, upright, scale: css * (root.devicePixelRatio || 1), costume: costume(), calm: calm(), t: 0 }); v.ground = upright ? slot(fresh ? 'A' : 'B').y - (H > 330 ? 26 : 12) : H - 30; v.sky = v.ground; v.cx = Math.round((upright ? W : slot('A').x) / 2); v.hero = v.cx; if (!rich) Stage.setup({ act: 'baslik', town: townOf(Math.min(COUNT - 1, n)), level: 1 }); if (!rich) Stage.resize(v); }; let told = -1;
       return {
+        // the same evening in 3D: closer than in an act, always from the side
+        scene: { id: 'baslik', town: townOf(Math.min(COUNT - 1, n)), set: q => { const f = upright ? clamp(W / 116, 1.2, 2.4) : clamp(H / 150, 1.2, 1.7); q.unit = css * f; q.W = W / f; q.H = H / f; q.top = top / f; q.upright = upright; q.hero = v.cx / f; q.ground = q.sky = v.ground / f; q.costume = v.costume; },
+          cues: t => { const q = t % LOOP, k = CUES.filter(c => c[0] <= q).length - 1; if (k !== told) { told = k; if (k >= 0) Pic.event(CUES[k][1], { x: k === 1 ? 44 : 0, y: k === 1 ? 6 : 24, chain: 1, lives: 1 }); } } }, alive: 0.4,
         title: 'Sirk geldi', tune: 'acilis', any: fresh ? 'click' : '', day,
         say: fresh ? 'Tek dokunuşla oynanan sirk oyunu. Başlamak için dokun.' : 'Turnede ' + allStars() + ' yıldız. Rekor ' + num(best) + '.',
         place: () => {
@@ -421,11 +465,16 @@
             Object.assign(a, { id: 'main', kind: 'main', label: allStars() >= COUNT * 3 ? 'Turne' : 'Devam', sub: place3(n), act: () => startTour(n) })].concat(row(small), out);
         },
         paint: t => {
+          if (rich) {
+            if (!scene || !scene.seen) L.velvet(W, H); const two = upright && H > 330, room = upright ? W - 18 : slot('A').x - lef - 44, y = top + (upright ? 34 : 20); let z = two ? 38 : 26; while (z > 8 && L.logoWidth(two ? 'geldi' : 'Sirk geldi', z) > room) z -= 1; // never without an end: a frame may be a few points wide
+            const cx = upright ? v.cx : Math.max(v.cx, lef + 32 + L.logoWidth('Sirk geldi', z) / 2); if (two) { L.logo('Sirk', cx - 4, y, z); L.logo('geldi', cx + 4, y + z * 1.36, z); } else L.logo('Sirk geldi', cx, y, z);
+            if (!Store.lasting) para(wrap('Bu tarayıcı kayıt tutmuyor. Sayfa kapanınca puanlar silinir.', v.cx * 2 - 16), v.cx, y + z * (two ? 3 : 1.6), { color: 'w', align: 0, edge: 'k' }); return;
+          }
           v.t = t; const q = t % LOOP, k = CUES.filter(c => c[0] <= q).length - 1; if (k !== cue) { cue = k; if (k >= 0) Stage.event(CUES[k][1], { act: 'baslik', by: 'talas' }); }
           Stage.draw(g, v); actors(v, v.cx, t); Stage.front(g, v);
           const two = upright && H > 330, y = top + (upright ? 36 : 14);
           if (two) { logo('Sirk', v.cx, y, 4, t); logo('geldi', v.cx, y + 56, 4, t); } else logo('Sirk geldi', upright ? v.cx : Math.max(v.cx, lef + 134), y, upright ? 2 : 3, t);
-          if (!Store.lasting) { const l = X.wrap('Bu tarayıcı kayıt tutmuyor. Sayfa kapanınca puanlar silinir.', v.cx * 2 - 16); para(l, v.cx, y + (two ? 124 : upright ? 36 : 52), { color: 'w', align: 0, edge: 'k' }); }
+          if (!Store.lasting) { const l = wrap('Bu tarayıcı kayıt tutmuyor. Sayfa kapanınca puanlar silinir.', v.cx * 2 - 16); para(l, v.cx, y + (two ? 124 : upright ? 36 : 52), { color: 'w', align: 0, edge: 'k' }); }
         },
         end: () => { Stage.event('again', {}); }
       };
@@ -435,7 +484,7 @@
     map: () => {
       const goal = [...Array(COUNT).keys()].filter(solved).length / PER, from = clamp(Number(Store.get('van', 0)) || 0, 0, goal), n = goOn(); let sel = townOf(n), pos = [], paper = null, side = null, short = false, tiny = false; Store.set('van', goal);
       const stars = i => { let s = 0; for (let k = 0; k < PER; k++) s += starsOf(i * PER + k); return s; }, open = i => isOpen(i * PER);
-      const cards = {}; const card = i => cards[i] || (cards[i] = Stage.postcard(i));
+      const pictures = rich0 => rich0 && TOWNS.forEach((q, i) => L.picture('sehir-' + i)); const cards = {}; const card = i => cards[i] || (cards[i] = Stage.postcard(i));
       const at = u => { const i = clamp(Math.floor(u), 0, 6), a = pos[i], b = pos[i + 1], q = clamp(u - i, 0, 1); return a.c === b.c ? { x: a.x + (a.side ? 1 : -1) * Math.min(1, Math.sin(q * Math.PI) * 1.7) * Math.min(30, a.cell.w / 2 - 9), y: a.y + (b.y - a.y) * q } : { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, flip: b.x < a.x }; };
       const spot = u => Math.min(6.77, Math.floor(u) + 0.27 + 0.5 * (u - Math.floor(u))); // beside a tent, never on it
       const setup = () => {
@@ -443,31 +492,53 @@
         side = upright ? { x: paper.x + 6, y: paper.y + 6, w: paper.w - 12 } : { x: a.x, y: top + 30, w: a.w };
         const gx = paper.x + 4, gw = paper.w - 8, gy = upright ? side.y + (tiny ? 13 : short ? 51 : 56) : paper.y + 4, gh = upright ? paper.h - (tiny ? 19 : short ? 57 : 100) : paper.h - 8; pos = TOWNS.slice(0, 8).map((q, i) => { const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - i % cols : i % cols; return { c, side: c > 0, x: Math.round(gx + gw * (c + 0.5) / cols), y: Math.round(gy + gh * (r + 0.5) / rows) - (gh / rows > 38 ? 3 : 1) + (upright ? 0 : i % 2 ? 9 : -9), cell: { x: Math.round(gx + gw * c / cols), y: Math.round(gy + gh * r / rows), w: Math.floor(gw / cols), h: Math.floor(gh / rows) } }; });
       };
+      // ---- the same map in the new look: eight postcards on a sheet of paper, the caravan drives along them
+      const cell = i => { const c = pos[i].cell, m = c.h > 38 ? 3 : 1.5; return { x: c.x + 3, y: c.y + m, w: c.w - 6, h: c.h - 2 * m }; };
+      const card3 = (i, x, y, w, h, r) => { // a picture of the town, cut to size
+        const im = L.picture('sehir-' + i), ok = open(i); L.round(x, y, w, h, r); g.fillStyle = L.down(y, h, '#2a5a8c', '#d99a5a'); g.fill(); g.save(); g.clip(); if (im) { const k = Math.max(w / im.width, h / im.height), a = im.width * k, b = im.height * k; g.drawImage(im, x + (w - a) / 2, y + (h - b) * 0.4, a, b); } if (!ok) { g.fillStyle = 'rgba(66,38,52,.72)'; g.fillRect(x, y, w, h); } g.restore(); };
+      const richAct = (b, e, m, ok, me) => {
+        const dn = ok && e && e.down ? 1.6 : 0; L.shade('rgba(20,4,12,.5)', 2.2, 1.4); L.round(b.x, b.y + dn, b.w, b.h, 5); g.fillStyle = me ? '#a4500e' : '#7a4a30'; g.fill(); L.clear(); L.round(b.x, b.y + dn, b.w, b.h - 2, 5); g.fillStyle = me ? L.down(b.y, b.h, '#ffe07a', '#ffb52e') : ok ? L.down(b.y, b.h, '#fff8e6', '#f0d6a4') : L.down(b.y, b.h, '#cdb491', '#b49872'); g.fill(); g.strokeStyle = me ? '#fff3c4' : 'rgba(255,255,255,.55)'; g.lineWidth = 0.7; g.stroke();
+        if (!ok) g.globalAlpha = 0.32; put(actOf(m).act, b.x + b.w / 2, b.y + 11 + dn); g.globalAlpha = 1; if (!ok) L.sign('lock', b.x + b.w / 2, b.y + 20 + dn); else for (let s = 0; s < 3; s++) L.star(b.x + b.w / 2 + (s - 1) * 8, b.y + 24.4 + dn, s < starsOf(m), 3.5); };
+      const richMap = t => {
+        pictures(true); L.velvet(W, H); write('Turne', W / 2, top + 7, { color: 'Y', size: 1.9, align: 0, edge: 'k' }); L.paper(paper.x, paper.y, paper.w, paper.h, { plain: true });
+        const P0 = i => { const c = cell(i); return [c.x + c.w / 2, c.y + c.h - 7]; }; g.lineCap = 'round'; for (const [from0, to0, col, wide] of [[0, 7, '#b98f5c', 2.6], [0, goal, '#c2182e', 2.6]]) { g.beginPath(); for (let u = from0; u <= Math.min(7, to0) + 0.001; u += 0.05) { const i = Math.min(6, Math.floor(u)), a = P0(i), b = P0(i + 1), q = u - i; g.lineTo(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q); } g.strokeStyle = col; g.lineWidth = wide; g.setLineDash([0.1, 4.6]); g.stroke(); g.setLineDash([]); }
+        pos.forEach((p, i) => { const c = cell(i), me = i === sel, ok = open(i); L.shade(me ? 'rgba(200,60,10,.8)' : 'rgba(60,24,10,.5)', me ? 4 : 2.4, me ? 0 : 1.2); L.round(c.x, c.y, c.w, c.h, 5); g.fillStyle = me ? '#ffcb3e' : '#fffaf0'; g.fill(); L.clear(); card3(i, c.x + 1.5, c.y + 1.5, c.w - 3, c.h - 3, 3.8);
+          L.round(c.x + 1.5, c.y + c.h - 13.5, c.w - 3, 12, 3.8); g.fillStyle = 'rgba(40,10,24,.66)'; g.fill(); const nm = TOWNS[i].name, two = c.w > 62 && ok, s = two ? Math.min(1, (c.w - 32) / wid(nm)) : Math.min(0.88, (c.w - 5) / wid(nm)); write(nm, two ? c.x + 5 : c.x + c.w / 2, c.y + c.h - 11, { color: ok ? 'w' : 'C', align: two ? -1 : 0, size: s }); if (two) { L.mini(c.x + c.w - 6.4, c.y + c.h - 7.6, true); write(String(stars(i)), c.x + c.w - 11.4, c.y + c.h - 11, { color: 'Y', align: 1 }); } if (!ok) L.sign('lock', c.x + c.w / 2, c.y + (c.h - 13) / 2 - 1); });
+        // the caravan drives on the upper edge of the strip with the name, from card to card
+        const q = calm() ? 1 : clamp((t - 0.35) / 1.1, 0, 1), u = Math.min(7.9, from + (goal - from) * soft(q)), stop = (i, f) => { const c = cell(i), back = upright && (i >> 1) % 2 ? 1 : !upright && i > 3; return [c.x + c.w * (back ? 0.84 - 0.62 * f : 0.16 + 0.62 * f), c.y + c.h - 13.5 + (c.h > 32 ? 0 : 1), back]; };
+        const i = Math.floor(u), f = Math.min(1, (u - i) / 0.86), w = i < 7 ? soft((u - i - 0.86) / 0.14) : 0, A = stop(i, f), B = stop(Math.min(7, i + 1), 0), vx = A[0] + (B[0] - A[0]) * w, vy = A[1] + (B[1] - A[1]) * w, small = cell(0).h < 32 ? 0.66 : 0.84; g.save(); g.translate(vx, vy); g.scale(small, small); g.translate(-vx, -vy); L.van(vx, vy, q > 0 && q < 1 && from < goal ? t * 9 : 0.3, A[2]); g.restore();
+        const T = TOWNS[sel], x = side.x, y = side.y, cw = upright && !short ? 64 : 40, tx = x + cw + 7; if (!upright) L.paper(x - 2, y - 4, side.w + 4, 58, { plain: true });
+        if (!tiny) { L.shade('rgba(60,24,10,.5)', 2.4, 1.2); L.round(x, y - 1, cw, 43, 5); g.fillStyle = '#fffaf0'; g.fill(); L.clear(); card3(sel, x + 1.5, y + 0.5, cw - 3, 40, 3.8); } const nx = tiny ? x + 2 : tx; write(T.name, nx, y + 1, { color: 'r', size: Math.min(1.15, (x + side.w - 16 - wid('15/15') - nx) / wid(T.name)) }); if (open(sel)) { L.mini(x + side.w - 7, y + 4.4, true); write(stars(sel) + '/15', x + side.w - 12.5, y + 1, { color: 'b', align: 1 }); }
+        const snug = (s, w, n, x, y, o) => { let z = 1; while (z > 0.74 && wrap(s, w, z).length > n) z -= 0.04; o.size = z; para(wrap(s, w, z), x, y, o); }; // nothing is cut off: a long sentence is written a little smaller
+        if (!tiny) snug(T.line || '', side.w - cw - 9, 3, tx, y + 14, { color: 'k' }); if (!short) snug(open(sel) ? T.news || '' : 'Buraya henüz varmadık.', slot('C').w, 2, slot('C').x + slot('C').w / 2, slot('C').y + (upright ? 1 : 0), { color: 'c', align: 0, edge: 'k' });
+      };
       return {
-        title: 'Turne haritası', tune: 'acilis', say: allStars() + ' yıldız topladın. Sırada ' + place3(n) + ', ' + actName(n) + '. ' + (TOWNS[townOf(n)].line || ''), up: () => show('title'),
+        title: 'Turne haritası', alive: 1.6, tune: 'acilis', say: allStars() + ' yıldız topladın. Sırada ' + place3(n) + ', ' + actName(n) + '. ' + (TOWNS[townOf(n)].line || ''), up: () => show('title'),
         place: () => {
           setup(); const list = [backButton(), soundButton(), Object.assign(slot('A'), { id: 'main', kind: 'main', label: first() ? 'Devam' : 'Başla', sub: place3(n), act: () => startTour(n) })];
           pos.forEach((p, i) => list.push(Object.assign({}, p.cell, { id: 'town' + i, on: sel === i, name: TOWNS[i].name + ', ' + (open(i) ? stars(i) + ' yıldız' : 'henüz kapalı'), act: () => { sel = i; refresh(); live.textContent = TOWNS[i].line || ''; }, draw: () => {} })));
           const tw = Math.floor((side.w - 8) / PER), ty = short ? slot('C').y - 1 : upright ? paper.y + paper.h - 36 : slot('A').y - 36;
           for (let k = 0; k < PER; k++) { const m = sel * PER + k, ok = isOpen(m); list.push({ id: 'act' + k, x: side.x + k * (tw + 2), y: ty, w: tw, h: 31, off: !ok, quiet: !ok, name: (k + 1) + '. perde, ' + actName(m) + ', ' + (ok ? starsOf(m) + ' yıldız' : 'henüz kapalı'), act: () => { if (ok) startTour(m); else toast('Önce sıradaki perdeyi bitir.'); }, draw: (b, e) => {
+            if (rich) { richAct(b, e, m, ok, m === n); return; }
             const dn = ok && e && e.down ? 1 : 0; box(b.x, b.y + 1, b.w, b.h, 'k'); box(b.x, b.y + dn, b.w, b.h, ok ? (m === n ? 'y' : 'w') : 'C', 'k'); if (ok && m === n) fill('w', b.x + 1, b.y + 20 + dn, b.w - 2, 9); put(actOf(m).act, b.x + b.w / 2, b.y + 10 + dn); if (!ok) { dither('C', b.x + 2, b.y + 2, b.w - 4, 18); put('lock', b.x + b.w / 2, b.y + 22); } else for (let s = 0; s < 3; s++) put(s < starsOf(m) ? 'mini' : 'mini0', b.x + b.w / 2 + (s - 1) * 8, b.y + 24 + dn); } }); }
           return list;
         },
         paint: t => {
+          if (rich) { richMap(t); return; }
           fill('n', 0, 0, W, H); for (let x = 0; x < W; x += 12) { fill('t', x, 0, 6, H); } dither('n', 0, 0, W, H);
           write('Turne', W / 2, top + 6, { color: 'Y', size: 2, align: 0, edge: 'k' });
           box(paper.x + 1, paper.y + 2, paper.w, paper.h, 'k'); box(paper.x, paper.y, paper.w, paper.h, 'c', 'k');
           for (let i = 0; i < 46; i++) fill('C', paper.x + 3 + (i * 53) % (paper.w - 8), paper.y + 3 + (i * 37) % (paper.h - 6), 2, 1);
           const c0 = pos[sel].cell; box(c0.x + 1, c0.y, c0.w - 2, c0.h, 'Y', 'o');
           for (let u = 0; u < TOWNS.length - 1; u += 0.07) { const p = at(u); fill(u < goal ? 'r' : 'S', p.x - 1, p.y - 1, 2, 2); }
-          pos.forEach((p, i) => { put('tent' + (open(i) ? i : 8), p.x, p.y + 2); const s = TOWNS[i].name, sum = stars(i); if (!upright) { const w = X.width(s); fill(i === sel ? 'Y' : 'c', p.x - w / 2, p.y + 7, w, 8); } write(s, p.x + (short ? (p.side ? -5 : 5) : 0), p.y + 6, { color: open(i) ? 'k' : 'S', align: 0 }); if (upright && p.cell.h > 38 && open(i)) { write(sum + '/15', p.x + 5, p.y + 17, { color: 'b', align: 0 }); put('mini', p.x - 14, p.y + 20); } });
+          pos.forEach((p, i) => { put('tent' + (open(i) ? i : 8), p.x, p.y + 2); const s = TOWNS[i].name, sum = stars(i); if (!upright) { const w = wid(s); fill(i === sel ? 'Y' : 'c', p.x - w / 2, p.y + 7, w, 8); } write(s, p.x + (short ? (p.side ? -5 : 5) : 0), p.y + 6, { color: open(i) ? 'k' : 'S', align: 0 }); if (upright && p.cell.h > 38 && open(i)) { write(sum + '/15', p.x + 5, p.y + 17, { color: 'b', align: 0 }); put('mini', p.x - 14, p.y + 20); } });
           const q = calm() ? 1 : clamp((t - 0.35) / 1, 0, 1), u = spot(from) + (spot(goal) - spot(from)) * q, v = at(u); const lift = upright ? 0 : 17; // lying down there is no room beside a tent: the caravan is a pin above the road
           if (lift) for (let i = 0; i < 4; i++) fill('k', v.x - 3 + i, v.y - lift + 4 + i, 7 - 2 * i, 1);
           put('van' + (q < 1 && from < goal ? Math.floor(t * 9) % 2 : 0), v.x, v.y + 2 - lift, v.flip);
           const T = TOWNS[sel], x = side.x, y = side.y, cw = upright && !short ? 64 : 44, tx = x + cw + 6; if (!upright) box(x - 2, y - 3, side.w + 4, 56, 'c', 'k');
           if (!tiny) { box(x - 1, y - 1, cw + 2, 42, 'k'); g.drawImage(card(sel), 64 - cw, 0, cw, 40, x, y, cw, 40); } write(T.name, tiny ? x + 2 : tx, y, { color: 'r' }); if (open(sel)) { const k = stars(sel) + '/15'; put('mini', x + side.w - 6, y + 3); write(k, x + side.w - 11, y, { color: 'b', align: 1 }); }
-          if (!tiny) para(X.wrap(T.line || '', side.w - cw - 8).slice(0, 4), tx, y + 11, { color: 'k' });
-          if (!short) para(X.wrap(open(sel) ? T.news || '' : 'Buraya henüz varmadık.', slot('C').w).slice(0, 3), slot('C').x + slot('C').w / 2, slot('C').y - 1, { color: 'c', align: 0, edge: 'k' });
+          if (!tiny) para(wrap(T.line || '', side.w - cw - 8).slice(0, 4), tx, y + 11, { color: 'k' });
+          if (!short) para(wrap(open(sel) ? T.news || '' : 'Buraya henüz varmadık.', slot('C').w).slice(0, 3), slot('C').x + slot('C').w / 2, slot('C').y - 1, { color: 'c', align: 0, edge: 'k' });
         }
       };
     },
@@ -522,40 +593,50 @@
     },
 
     pause: r => {
-      const q = Show.peek(); let sheet = null;
+      const q = Show.peek(), picture = root.Picture && root.Picture.possible ? root.Picture : null; let sheet = null; // no choice where the device cannot show it
       return {
         over: true, title: 'Ara', up: () => { bank(r, q.result); quit(); show(r.kind === 'tour' ? 'map' : 'title'); }, say: 'Oyun durdu. ' + num(q.points || 0) + ' puan.',
         place: () => {
-          sheet = compose(area(false), [part.text('Ara', { size: 2, color: 'r' }), part.text(r.kind === 'tour' ? place3(r.n) + ': ' + actName(r.n) : 'Bitmeyen gösteri', { color: 'b' }), part.points(q.points || 0, 2), part.text(r.kind === 'tour' ? 'Bitişe ' + q.view.left + ' metre' : amount('best') > (q.points || 0) ? 'Rekora ' + num(amount('best') - q.points) + ' puan' : 'Rekor sende', { rank: 1 })]);
-          return [Object.assign(slot('A'), { id: 'main', kind: 'main', after: 0.12, label: 'Devam', act: () => Show.resume() }), corner(1, { id: 'go', name: 'Devam et', icon: 'go', after: 0.12, act: () => Show.resume() })].concat(framed ? [] : [Object.assign(gamesButton(), { after: 0.12 })])
+          sheet = compose(area(!!picture && !upright), [part.text('Ara', { size: 2, color: 'r' }), part.text(r.kind === 'tour' ? place3(r.n) + ': ' + actName(r.n) : 'Bitmeyen gösteri', { color: 'b' }), part.points(q.points || 0, 2), part.text(r.kind === 'tour' ? 'Bitişe ' + q.view.left + ' metre' : amount('best') > (q.points || 0) ? 'Rekora ' + num(amount('best') - q.points) + ' puan' : 'Rekor sende', { rank: 1 })]);
+          return [Object.assign(slot('A'), { id: 'main', kind: 'main', after: 0.12, label: 'Devam', act: () => Show.resume() }), corner(1, { id: 'go', name: 'Devam et', icon: 'go', after: 0.12, act: () => Show.resume() })].concat(picture ? [Object.assign(slot('B'), pictureButton(), { after: 0.12 })] : []).concat(framed ? [] : [Object.assign(gamesButton(), { after: 0.12 })])
             .concat(row([(b => { const q = Object.assign({}, b); for (const k of ['x', 'y', 'w', 'h']) delete q[k]; return q; })(soundButton()), { id: 'again', label: 'Baştan', act: () => { bank(r, q.result); again(r); } }, { id: 'quit', label: 'Çık', act: () => goBack() }]));
         },
-        paint: t => { dither('k', 0, 0, W, H); behind(); sheet.draw(t); }
+        paint: t => { if (!rich) dither('k', 0, 0, W, H); behind(); sheet.draw(t); }
       };
     },
 
     // ---- eight costumes
     costumes: () => {
-      let sel = COSTUMES.findIndex(c => c.id === costume()), v = null; const total = amount('total'), own2 = ownedAt(total); Store.remove('fresh');
-      const setup = () => { const a = slot('A'), y = top + 30; v = upright ? { x: 6, y, w: W - 12, h: a.y - 8 - y, gx: 6, gw: W - 12 } : { x: lef + 32, y: top + 8, w: a.x - lef - 40, h: H - Math.max(5, bot) - top - 10 }; v.ch = upright ? clamp(Math.floor((v.h - 92) / 2), 40, 62) : 42; v.gy = v.y + v.h - 2 * v.ch - 2; };
+      let sel = COSTUMES.findIndex(c => c.id === costume()), v = null; const picture = Pic && Pic.possible ? Pic : null; const total = amount('total'), own2 = ownedAt(total); Store.remove('fresh');
+      const setup = () => { const a = slot('A'), y = top + 30; v = upright ? { x: 6, y, w: W - 12, h: a.y - 8 - y, gx: 6, gw: W - 12 } : { x: lef + 32, y: top + 8, w: a.x - lef - 40, h: H - Math.max(5, bot) - top - 10 }; v.ch = upright ? clamp(Math.floor((v.h - 92) / 2), 40, 62) : 42; v.gy = v.y + v.h - 2 * v.ch - 2; if (!rich) return;
+        // new look: the turning platform has the room above the tiles, lying down it stands over the large button
+        if (upright) { v.cx = W / 2; v.base = v.gy - (H > 330 ? 37 : 31); v.f = clamp(Math.min((v.base - top - 38) / 64, W / 98), 0.8, 2.2); } else { v.x = lef + 6; v.w = a.x - lef - 18; v.y = top + 34; v.ch = Math.floor((H - Math.max(5, bot) - v.y - 3) / 2); v.gy = v.y; v.cx = a.x + a.w / 2; v.base = a.y - 37; v.f = clamp(Math.min((v.base - top - 28) / 60, a.w / 92), 0.8, 2.2); } };
       const status = () => (sel < own2 ? (COSTUMES[sel].id === costume() ? 'Üstünde bu var' : '') : num(NEED[sel] - total) + ' puan sonra açılır');
+      const richPaint = t => {
+        if (!scene || !scene.seen) L.velvet(W, H); else { const y0 = upright ? v.gy - 14 : v.base - 6, d = g.createLinearGradient(0, y0, 0, y0 + 60); d.addColorStop(0, 'rgba(30,6,18,0)'); d.addColorStop(1, 'rgba(30,6,18,.86)'); g.fillStyle = d; g.fillRect(0, y0, W, H - y0); } const own0 = sel < own2, name = COSTUMES[sel].name, st = status(), w = Math.max(wid(name, 1.3), st ? wid(st) : 0) + 22, h = st ? 27 : 16; write('Kostümler', upright ? W / 2 : lef + 36, top + 7, { color: 'Y', size: 1.9, align: upright ? 0 : -1, edge: 'k' }); write('Toplam ' + num(total) + ' puan', upright ? W / 2 : v.cx, top + (upright ? 24 : 12), { color: 'c', align: 0, edge: 'k' });
+        const y = v.base + (upright && H <= 330 ? 6 : 10); L.key(v.cx - w / 2, y - 3, w, h, own0 ? 'main' : 'small'); write(name, v.cx, y + 0.6, { color: own0 ? '#48180c' : 'w', align: 0, size: 1.3 }); if (st) write(st, v.cx, y + 12.4, { color: own0 ? '#7c3408' : 'Y', align: 0, size: 0.94 });
+      };
       return {
+        scene: { id: 'kostum', town: townOf(Math.min(COUNT - 1, goOn())), set: q => { q.unit = css * v.f; q.W = W / v.f; q.H = H / v.f; q.top = top / v.f; q.upright = upright; q.hero = v.cx / v.f; q.ground = q.sky = v.base / v.f; q.costume = COSTUMES[sel].id; q.closed = sel >= own2; q.all = COSTUMES.map(c => c.id).filter(id => id !== q.costume); } }, alive: 0.5,
         title: 'Kostümler', tune: 'acilis', up: () => show('title'), say: 'Toplam ' + num(total) + ' puan. ' + own2 + ' kostüm açık.',
         place: () => {
           setup(); const cw = Math.floor((v.w - 6) / 4);
-          return [backButton(), soundButton(), Object.assign(slot('A'), { id: 'main', kind: 'main', label: 'Tamam', act: () => goBack() })].concat(COSTUMES.map((c, i) => ({ id: 'c' + i, x: v.x + (i % 4) * (cw + 2), y: v.gy + Math.floor(i / 4) * (v.ch + 2), w: cw, h: v.ch, on: sel === i, off: i >= own2, name: c.name + (i < own2 ? '' : ', ' + num(NEED[i] - total) + ' puan sonra açılır'), act: () => { sel = i; if (i < own2) { Store.set('costume', c.id); play('kostum'); } cur.jump = age(); refresh(); live.textContent = c.name + (status() ? ', ' + status() : ''); }, draw: (b, e) => {
-            const has = i < own2, dn = e && e.down ? 1 : 0; box(b.x, b.y + 2, b.w, b.h - 1, 'k'); box(b.x, b.y + dn, b.w, b.h - 1, sel === i ? 'Y' : has ? 'c' : 'C', sel === i ? 'r' : 'k');
+          return [backButton(), soundButton(), Object.assign(slot('A'), { id: 'main', kind: 'main', label: 'Tamam', act: () => goBack() })].concat(picture ? [Object.assign(slot('C'), pictureButton(), { kind: 'small' })] : []).concat(COSTUMES.map((c, i) => ({ id: 'c' + i, x: v.x + (i % 4) * (cw + 2), y: v.gy + Math.floor(i / 4) * (v.ch + 2), w: cw, h: v.ch, on: sel === i, off: i >= own2, name: c.name + (i < own2 ? '' : ', ' + num(NEED[i] - total) + ' puan sonra açılır'), act: () => { sel = i; if (i < own2) { Store.set('costume', c.id); play('kostum'); } cur.jump = age(); refresh(); live.textContent = c.name + (status() ? ', ' + status() : ''); }, draw: (b, e) => {
+            const has = i < own2, dn = e && e.down ? 1 : 0; if (rich) {
+              const me = sel === i, d = dn * 1.4, lab = b.h > 48; L.shade('rgba(16,2,10,.55)', 2.4, 1.4); L.round(b.x, b.y + d, b.w, b.h - 1, 6); g.fillStyle = me ? '#c2182e' : '#5a2a3c'; g.fill(); L.clear(); L.round(b.x + (me ? 1.6 : 0.7), b.y + d + (me ? 1.6 : 0.7), b.w - (me ? 3.2 : 1.4), b.h - (me ? 5 : 3.6), 4.8); g.fillStyle = has ? (me ? L.down(b.y, b.h, '#fff3b8', '#ffc040') : L.down(b.y, b.h, '#fff8e6', '#efd3a0')) : L.down(b.y, b.h, '#a98d8a', '#7f6268'); g.fill(); g.save(); g.clip();
+              const ih = b.h - (lab ? 17 : 5), iw = ih * 160 / 192; if (!has) g.globalAlpha = 0.5; if (!L.pic('kostum' + i, b.x + b.w / 2 - iw / 2, b.y + d + 1.5, iw, ih)) { g.imageSmoothingEnabled = false; S.draw(g, 'zipir.stand', 0, b.x + b.w / 2, b.y + 36 + d, { look: S.look('zipir', c.id) }); g.imageSmoothingEnabled = true; } g.globalAlpha = 1; if (!has) L.sign('lock', b.x + b.w / 2, b.y + d + ih * 0.55); if (lab) write(c.name, b.x + b.w / 2, b.y + b.h - 14.4 + d, { color: has ? 'k' : 'w', align: 0, size: Math.min(0.96, (b.w - 5) / wid(c.name)) }); g.restore(); return; } box(b.x, b.y + 2, b.w, b.h - 1, 'k'); box(b.x, b.y + dn, b.w, b.h - 1, sel === i ? 'Y' : has ? 'c' : 'C', sel === i ? 'r' : 'k');
             g.save(); g.beginPath(); g.rect(b.x + 2, b.y + 2 + dn, b.w - 4, b.h - 5); g.clip(); S.draw(g, 'zipir.stand', 0, b.x + b.w / 2, b.y + 33 + dn, { look: S.look('zipir', c.id) }); if (!has) { dither('C', b.x + 2, b.y + 2, b.w - 4, 32); put('lock', b.x + b.w / 2, b.y + (v.ch > 52 ? 38 : b.h - 11)); } if (v.ch > 52) write(c.name, b.x + b.w / 2, b.y + b.h - 14 + dn, { color: has ? 'k' : 'b', align: 0 }); g.restore();
           } })));
         },
         paint: t => {
+          if (rich) { richPaint(t); return; }
           fill('R', 0, 0, W, H); for (let x = 0; x < W; x += 16) { fill('r', x, 0, 9, H); fill('k', x + 15, 0, 1, H); } dither('R', 0, 0, W, H);
           if (upright) write('Kostümler', W / 2, top + 6, { color: 'Y', size: 2, align: 0, edge: 'k' });
           const base = v.gy - 30, q = cur.jump === undefined ? 9 : t - cur.jump, y = q < 0.45 && !calm() ? Math.round(Math.sin(q / 0.45 * Math.PI) * 16) : 0, cx = v.x + v.w / 2, id = COSTUMES[sel].id;
           fill('s', v.x, base - 2, v.w, 26); fill('C', v.x, base - 2, v.w, 1); fill('S', v.x, base + 23, v.w, 1); if (upright) for (let y = v.y + 14; y < base - 2; y++) { const h = 26 + (y - v.y) * 0.32; g.fillStyle = P.o; for (let x = Math.ceil(cx - h) + ((y + Math.ceil(cx - h)) & 1); x < cx + h; x += 2) g.fillRect(x, y, 1, 1); }
           S.draw(g, sel < own2 ? 'minnos.sit' : 'minnos.stand', q < 0.45 ? 0 : 1, cx + 24, base + 6, { look: S.look('minnos', id), flip: false }); S.draw(g, sel < own2 ? (q < 1.4 ? 'zipir.cheer' : 'zipir.stand') : 'zipir.sulk', Math.floor(t * 4), cx - 20, base + 6 - y, { look: S.look('zipir', id) });
           write(COSTUMES[sel].name, cx, base + 11, { color: 'k', align: 0 }); const s = status(); if (s) write(s, cx, v.gy - (upright ? 84 : 74), { color: 'w', align: 0, edge: 'k' });
-          if (upright) write('Toplam ' + num(total) + ' puan', W / 2, slot('C').y + 8, { color: 'c', align: 0, edge: 'k' });
+          if (upright) write('Toplam ' + num(total) + ' puan', W / 2, picture ? top + 23 : slot('C').y + 8, { color: 'c', align: 0, edge: 'k' });
         }
       };
     },
@@ -603,7 +684,8 @@
       return { title: 'Link açılmadı', up: () => show('title'), say: text, place: () => { sheet = compose(area('B'), [part.text('Bilet geçmedi', { color: 'r', size: 2 }), part.text(text), part.boss(why === 'older' ? 'Bu bileti hatırladım. Güzel akşamdı.' : 'Gişe bende. Ben de okuyamadım.')]); return [backButton(), Object.assign(slot('A'), { id: 'main', kind: 'main', label: 'Ana ekran', act: () => goBack() })]; }, paint: t => { wall(sheet); sheet.draw(t); } };
     }
   };
-  const wall = sheet => { plain(); for (let i = 0; i < W / 14; i++) { fill((i + Math.floor(calm() ? 0 : age() * 3)) % 3 ? 'y' : 'o', i * 14 + 5, top + 1 + (i % 2), 2, 3); }
+  const wall = sheet => { plain(); if (rich) {
+      L.lamps(W, top + 2.5, age(), calm()); const y = upright ? (els.has('send') || els.has('copy') ? slot('B').y : slot('A').y) - 8 : H - 6, w = upright ? W : slot('A').x, room = y - sheet.y - sheet.h - 6, k = Math.min(1, room / 92, (w - 12) / 184); if (room >= 46) L.sand(w / 2, y - 3 * k, 96 * k), L.pic('dostlar', w / 2 - 92 * k, y - 77.5 * k, 184 * k, 77.5 * k); return; } for (let i = 0; i < W / 14; i++) { fill((i + Math.floor(calm() ? 0 : age() * 3)) % 3 ? 'y' : 'o', i * 14 + 5, top + 1 + (i % 2), 2, 3); }
     const y = upright ? (els.has('send') || els.has('copy') ? slot('B').y : slot('A').y) - 12 : H - 14, w = upright ? W : slot('A').x; if (y - sheet.y - sheet.h < 52) return; // who has nothing to do sits here and listens
     fill('s', 0, y - 2, W, H); fill('C', 0, y - 2, W, 1); fill('S', 0, y + 12, W, H); const id = costume(), t = age(); S.draw(g, 'karamel.stand', Math.floor(t * 1.5), w * 0.72, y + 3, { flip: true }); S.draw(g, 'minnos.sit', t % 4 > 3.6 ? 1 : 0, w * 0.3, y + 5, { look: S.look('minnos', id) }); S.draw(g, 'zipir.' + (t < 1.2 ? 'cheer' : 'stand'), Math.floor(t * 5), w * 0.49, y + 6, { look: S.look('zipir', id) }); };
   const openSend = (day, back) => { quit(); const q = { day, back: () => { run = null; back(); } }; show(Share.me() ? 'send' : 'name', q); };
